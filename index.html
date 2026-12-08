@@ -1,0 +1,3970 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>为什么不带套 · Why Not Wear a Condom</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0a0612; font-family:"Microsoft YaHei", sans-serif; user-select:none; }
+  #game { display:block; width:100vw; height:100vh; cursor:none; }
+  .overlay {
+    position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    background:rgba(8,4,16,.86); backdrop-filter:blur(6px); color:#fff; z-index:10; text-align:center;
+  }
+  .overlay h1 { font-size:50px; letter-spacing:4px; margin-bottom:12px;
+    background:linear-gradient(90deg,#ff7ad9,#ffd36e,#7af0ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+  .overlay p { font-size:15px; line-height:1.95; color:#cfc4e8; max-width:740px; }
+  .overlay .key { display:inline-block; padding:2px 9px; border:1px solid #8f7bd8; border-radius:6px; background:#241a3d; color:#ffd36e; font-weight:bold; }
+  .btn {
+    margin-top:22px; padding:14px 48px; font-size:19px; letter-spacing:5px; cursor:pointer; border:none; border-radius:999px;
+    background:linear-gradient(90deg,#ff4fa0,#a04fff); color:#fff; box-shadow:0 0 28px rgba(255,79,160,.55); transition:.2s;
+  }
+  .btn:hover { transform:scale(1.06); box-shadow:0 0 44px rgba(255,79,160,.85); }
+  .btn.ghost { background:transparent; border:1px solid #6a5a9a; box-shadow:none; color:#cfc4e8; }
+  .menuBtns { display:flex; gap:16px; align-items:center; }
+
+  #toast { position:absolute; top:16%; left:50%; transform:translateX(-50%); color:#ffd36e; font-size:23px; font-weight:bold;
+    text-shadow:0 0 14px rgba(255,211,110,.9); opacity:0; transition:opacity .4s; z-index:5; pointer-events:none; white-space:nowrap;}
+
+  /* 卡牌 */
+  #cardOverlay { display:none; overflow-y:auto; padding:18px 0; }
+  #cardRow { display:flex; gap:18px; margin-top:22px; flex-wrap:wrap; justify-content:center; padding:0 20px; }
+  .card {
+    width:200px; padding:20px 15px; border-radius:16px; cursor:pointer; text-align:center;
+    background:linear-gradient(160deg,#241a3d,#171029); border:1px solid #5b4a94; transition:.18s;
+  }
+  .card:hover { transform:translateY(-8px) scale(1.04); border-color:#ffd36e; box-shadow:0 8px 34px rgba(255,211,110,.35); }
+  .card .tag { display:inline-block; margin-bottom:9px; padding:1px 9px; font-size:11px; letter-spacing:2px;
+    color:#7af0ff; border:1px solid #3d5a8a; border-radius:999px; }
+  .card .tag.main { color:#ffd36e; border-color:#8a6a3a; }
+  .card .tag.sec { color:#ff9ad5; border-color:#8a3a6a; }
+  .card .tag.sprint { color:#7affc4; border-color:#2a7a5a; }
+  .card .icon { font-size:38px; margin-bottom:9px; }
+  .card .name { font-size:16px; font-weight:bold; color:#ffd36e; margin-bottom:8px; line-height:1.35; }
+  .card .desc { font-size:12px; color:#cfc4e8; line-height:1.65; }
+  #discardRow { display:flex; gap:8px; flex-wrap:wrap; justify-content:center; align-items:center; margin-top:14px; max-width:920px; padding:0 20px; }
+  .discardHint { width:100%; text-align:center; color:#8a7fa8; font-size:12px; }
+  .discardBtn {
+    padding:5px 11px; border-radius:999px; cursor:pointer; font-size:12px;
+    color:#ffb3c9; background:rgba(255,95,143,.1); border:1px solid rgba(255,95,143,.4);
+  }
+  .discardBtn:hover { background:rgba(255,95,143,.24); border-color:#ff8fb0; }
+
+  /* 主武器选择 */
+  #weaponSelect { display:none; }
+  #weaponRow { display:flex; width:100%; gap:14px; margin-top:22px; flex-wrap:wrap; justify-content:center; padding:0 16px; max-width:1200px; }
+  .wcard {
+    width:172px; padding:16px 12px; border-radius:16px; cursor:pointer; text-align:center;
+    background:linear-gradient(160deg,#241a3d,#171029); border:1px solid #5b4a94; transition:.18s;
+  }
+  .wcard:hover { transform:translateY(-6px) scale(1.04); border-color:#ffd36e; box-shadow:0 8px 30px rgba(255,211,110,.32); }
+  .wcard .icon { font-size:34px; margin-bottom:7px; }
+  .wcard .name { font-size:15px; font-weight:bold; color:#ffd36e; margin-bottom:7px; }
+  .wcard .desc { font-size:11.5px; color:#cfc4e8; line-height:1.55; }
+  .wcard .ult { margin-top:8px; font-size:11px; color:#7af0ff; line-height:1.5; }
+  .wcard .ult b { color:#ffd36e; }
+
+  /* 科普图鉴 */
+  #codex { display:none; z-index:12; }
+  #pauseOverlay { display:none; z-index:13; }
+  .pauseStats { display:grid; grid-template-columns:1fr 1fr; gap:7px 30px; max-width:880px; margin:14px auto 0; text-align:left; font-size:14px; line-height:1.7; color:#cfc4e8; }
+  .pauseStats b { color:#ffd36e; }
+  .pauseStats .k { color:#8a7fa8; margin-right:8px; }
+  #codexGrid {
+    display:grid; grid-template-columns:repeat(2, minmax(300px, 1fr)); gap:12px;
+    width:min(1120px, 94vw); max-height:62vh; overflow-y:auto; padding:4px 18px 10px; text-align:left;
+  }
+  .codexCard { background:linear-gradient(160deg,#221938,#151026); border:1px solid #4a3d7a; border-radius:12px; padding:12px 14px; }
+  .codexCard h3 { font-size:15px; color:#ffd36e; margin-bottom:6px; }
+  .codexCard .cl { font-size:12px; line-height:1.6; color:#cfc4e8; margin-top:3px; }
+  .codexCard .cl b { color:#7af0ff; margin-right:5px; }
+  .codexCard .cl.hl b { color:#ff9ad5; }
+  .codexCard .challengeBtn { margin-top:8px; padding:5px 12px; border-radius:999px; border:1px solid #ff9ad5; background:rgba(255,154,213,.1); color:#ffb3d9; font-size:12px; cursor:pointer; }
+  .codexCard .challengeBtn:hover { background:rgba(255,154,213,.24); }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="toast"></div>
+
+<div class="overlay" id="menu">
+  <h1>为 什 么 不 带 套</h1>
+  <p style="color:#ffd36e;font-size:16px;letter-spacing:2px;margin-top:-8px;">一场关于避孕、病原体与侥幸心理的生存射击</p>
+  <p>
+    无数精子正从四面八方涌来，嘴里还念念有词……<br>
+    <span class="key">W A S D</span> / <span class="key">方向键</span> 移动　<span class="key">SHIFT</span> 冲刺　<span class="key">鼠标</span> 瞄准　<span class="key">R</span> 专属大招<br>
+    主武器用<b>鼠标瞄准</b>，追踪弹发射后自动追踪；副武器中<b>激光/黑洞/追踪导弹</b>跟准星，其余自动索敌。<br>
+    共 <b>30 关</b>，普通关 <b>30 秒</b>，到点自动进入下一关；<b>BOSS 关必须击败 BOSS 才能过关</b>。<br>
+    过关瞬间 <b>血量回满、清空全场精子</b>，然后四选一强化。<br>
+    每 <b>3 关</b> 一个 BOSS，共 <b>10 种病原体</b>，按病情从轻到重登场，<b>最后是艾滋病</b>。<br>
+    主武器开局选定后 <b>锁定</b>，<b>没有独立等级</b>：它的威力随<b>角色等级</b>成长，等级越高越强。<br>
+    副武器最多 <b>6 种</b>，<b>不强化</b>，<b>只能在选卡阶段丢弃</b>，靠搭配数量取胜。<br>
+    每次过关 <b>四选一</b>：新副武器 / 冲刺 / 通用强化。<br>
+    <b>多结局：</b>被精子抓住 → 受精结局；被病原体杀死 → 对应疾病的感染科普结局；<br>
+    击败艾滋病 → <b>成功避孕的好结局</b>。<br>
+    病毒图鉴里可点「挑战这个 BOSS」：随机满配主武器 + 6 件副武器单挑，不计入主线。<br>
+    <span class="key">TAB</span> 病毒图鉴　<span class="key">M</span> 静音　<span class="key">1-6</span> 选卡时丢弃副武器<br><span style="color:#8a7fa8;font-size:13px;">戴套不是扫兴，是活着回去。</span>
+  </p>
+  <div class="menuBtns">
+    <button class="btn" id="startBtn">开始游戏</button>
+    <button class="btn ghost" id="codexBtn">病毒图鉴</button>
+
+  </div>
+</div>
+
+<div class="overlay" id="weaponSelect" style="display:none;">
+  <h1 style="font-size:40px;">选 择 主 武 器</h1>
+  <p>开局选定的主武器本局<b>锁定</b>，<b>没有独立等级</b>：威力随<b>角色等级</b>成长，等级越高越强。<br>主武器用<b>鼠标瞄准</b>，追踪弹发射后自动追踪；不同主武器对应不同的大招（R 键）。<br>副武器会在关卡奖励中出现，最多 6 种。</p>
+  <div id="weaponRow"></div>
+</div>
+
+<div class="overlay" id="codex">
+  <h1 style="font-size:34px;">病 毒 图 鉴</h1>
+  <p style="margin-bottom:8px;">10 种病原体的传播、症状与防护知识；每张卡片下方可<b>随机满配挑战 BOSS</b>；再按 TAB 或点关闭继续游戏</p>
+  <div id="codexGrid"></div>
+  <button class="btn" id="codexClose">关闭</button>
+</div>
+
+<div class="overlay" id="cardOverlay">
+  <h1 id="cardTitle" style="font-size:36px;">✦ 关 卡 完 成 ✦</h1>
+  <p id="cardSub">血量已回满 · 选择一项强化：</p>
+  <div id="cardRow"></div>
+  <div id="discardRow"></div>
+</div>
+
+<div class="overlay" id="over" style="display:none;">
+  <h1 id="overTitle" style="font-size:42px;">卵 子 阵 亡</h1>
+  <p id="overStory"></p>
+  <p id="overStats"></p>
+  <button class="btn" id="retryBtn">再来一次</button>
+  <button class="btn ghost" id="backBtn" style="display:none; margin-top:10px;">返回图鉴</button>
+</div>
+
+<div class="overlay" id="pauseOverlay">
+  <h1 style="font-size:40px;">暂 停</h1>
+  <p style="margin-bottom:4px;">ESC 继续游戏 · 当前状态一览</p>
+  <div id="pauseStats" class="pauseStats"></div>
+  <div class="menuBtns" style="margin-top:18px;">
+    <button class="btn" id="resumeBtn">继续游戏</button>
+    <button class="btn ghost" id="pauseMenuBtn">返回主菜单</button>
+  </div>
+</div>
+
+
+<script>
+"use strict";
+/* ================= 基础 ================= */
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+let W = innerWidth, H = innerHeight;
+function resize(){ W = innerWidth; H = innerHeight; canvas.width = W; canvas.height = H; }
+addEventListener("resize", resize); resize();
+
+const rand = (a,b)=>a+Math.random()*(b-a);
+const TAU = Math.PI*2;
+const dist2 = (ax,ay,bx,by)=>{ const dx=ax-bx, dy=ay-by; return dx*dx+dy*dy; };
+const clamp = (v,a,b)=>v<a?a:(v>b?b:v);
+function shuffleArr(a){ for(let i=a.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; const t=a[i]; a[i]=a[j]; a[j]=t; } return a; }
+
+/* ================= 配置 ================= */
+const STAGE_TIME = 30;      // 普通关 30 秒
+const BOSS_EVERY = 3;       // 每 3 关一个 BOSS
+const TOTAL_STAGES = 30;    // 共 30 关、10 个 BOSS
+const BOSS_LEASH = 900;
+
+/* ================= 音效（WebAudio 程序化合成） ================= */
+const SFX = { ctx:null, master:null, noiseBuf:null, muted:false, lastShot:0, lastKill:0 };
+function audioInit(){
+  if (SFX.ctx){ if (SFX.ctx.state === "suspended") SFX.ctx.resume(); return; }
+  const AC = (typeof window !== "undefined") && (window.AudioContext || window.webkitAudioContext);
+  if (!AC) return;
+  try {
+    SFX.ctx = new AC();
+    SFX.master = SFX.ctx.createGain();
+    SFX.master.gain.value = 0.2;
+    SFX.master.connect(SFX.ctx.destination);
+    const len = Math.floor(SFX.ctx.sampleRate * 0.5);
+    const buf = SFX.ctx.createBuffer(1, len, SFX.ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i=0;i<len;i++) data[i] = Math.random()*2-1;
+    SFX.noiseBuf = buf;
+  } catch(e){ SFX.ctx = null; }
+}
+function sfxTone(freq, dur, type, gain, slideTo, delay){
+  const c = SFX.ctx;
+  if (!c || SFX.muted) return;
+  const t0 = c.currentTime + (delay||0);
+  const o = c.createOscillator(), g = c.createGain();
+  o.type = type || "sine";
+  o.frequency.setValueAtTime(Math.max(20, freq), t0);
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t0 + dur);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain||0.13), t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.connect(g); g.connect(SFX.master);
+  o.start(t0); o.stop(t0 + dur + 0.03);
+}
+function sfxNoise(dur, gain, freq, q, delay){
+  const c = SFX.ctx;
+  if (!c || SFX.muted || !SFX.noiseBuf) return;
+  const t0 = c.currentTime + (delay||0);
+  const src = c.createBufferSource();
+  src.buffer = SFX.noiseBuf;
+  const f = c.createBiquadFilter();
+  f.type = "bandpass"; f.frequency.value = freq || 1200; f.Q.value = q || 1;
+  const g = c.createGain();
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(Math.max(0.0002, gain||0.14), t0 + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(SFX.master);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+}
+function sfxShoot(id){
+  if (!SFX.ctx || SFX.muted) return;
+  const now = performance.now();
+  if (now - SFX.lastShot < 55) return;
+  SFX.lastShot = now;
+  switch(id){
+    case "missile": sfxTone(880, 0.09, "triangle", 0.09, 520); break;
+    case "grenade": sfxTone(180, 0.12, "sawtooth", 0.11, 70); break;
+    case "sniper":  sfxNoise(0.09, 0.13, 2600, 0.9); sfxTone(1400, 0.07, "square", 0.05, 300); break;
+    case "shotgun": sfxNoise(0.12, 0.15, 900, 0.7); break;
+    case "tesla":   sfxNoise(0.08, 0.08, 3200, 2.2); break;
+    case "frost":   sfxTone(1500, 0.12, "sine", 0.05, 2400); break;
+  }
+}
+function sfxExplode(){ sfxNoise(0.26, 0.2, 420, 0.6); sfxTone(120, 0.22, "sawtooth", 0.15, 45); }
+function sfxKill(){
+  if (!SFX.ctx || SFX.muted) return;
+  const now = performance.now();
+  if (now - SFX.lastKill < 50) return;
+  SFX.lastKill = now;
+  sfxTone(rand(420, 560), 0.1, "triangle", 0.045, 180);
+}
+function sfxHurt(){ sfxTone(200, 0.2, "sawtooth", 0.16, 70); sfxNoise(0.1, 0.09, 500, 1); }
+function sfxLevel(){ sfxTone(660, 0.1, "sine", 0.11); sfxTone(990, 0.16, "sine", 0.11, null, 0.09); }
+function sfxCard(){ sfxTone(900, 0.06, "square", 0.055); }
+function sfxCrystal(){ sfxNoise(0.5, 0.14, 5200, 3); sfxTone(1800, 0.4, "sine", 0.07, 600); }
+function sfxUlt(id){
+  switch(id){
+    case "missile": sfxTone(160, 0.6, "sawtooth", 0.16, 900); sfxNoise(0.5, 0.18, 600, 0.8); break;
+    case "grenade": sfxNoise(0.6, 0.22, 300, 0.5); sfxTone(90, 0.5, "sawtooth", 0.16, 40); break;
+    case "sniper":  sfxTone(1800, 0.25, "square", 0.12, 200); sfxNoise(0.3, 0.16, 4000, 1.4); break;
+    case "shotgun": sfxNoise(0.4, 0.2, 1100, 0.6); sfxTone(300, 0.2, "square", 0.09, 90); break;
+    case "tesla":   sfxNoise(0.5, 0.16, 3000, 2); sfxTone(1200, 0.3, "sawtooth", 0.09, 300); break;
+    case "frost":   sfxCrystal(); break;
+  }
+}
+function sfxBossSpawn(){
+  sfxTone(55, 1.2, "sawtooth", 0.2, 40);
+  sfxTone(82, 1.0, "triangle", 0.1, 60, 0.1);
+  sfxNoise(0.8, 0.1, 180, 0.6);
+}
+function sfxBossDie(){
+  sfxTone(300, 0.9, "sawtooth", 0.18, 40);
+  sfxNoise(0.9, 0.22, 260, 0.5);
+  sfxTone(880, 0.3, "square", 0.09, 200, 0.1);
+}
+function sfxVirus(){ sfxTone(120, 1.1, "sawtooth", 0.15, 55); sfxNoise(0.9, 0.1, 260, 0.8); }
+function sfxClear(){ [523,659,784,1046].forEach((f,i)=>sfxTone(f, 0.18, "triangle", 0.09, null, i*0.08)); }
+function sfxSprint(){ sfxNoise(0.18, 0.07, 2000, 1.2); }
+function toggleMute(){ SFX.muted = !SFX.muted; toast(SFX.muted ? "音效已关闭（按 M 恢复）" : "音效已开启"); }
+
+/* ================= 台词 ================= */
+const CHASE_LINES = [
+  "别跑啊小宝贝～", "你湿润的样子迷死我了", "宫颈的路我都熟得很！", "卵子姐姐等等我呀～",
+  "冲鸭！终点是你的子宫！", "今天必须让你怀上！", "再躲就要钻进去啦～", "我最强最活跃，选我选我！",
+  "坚持一下，马上就到你了～", "你的透明膜好漂亮……", "千万精子里我最帅，就是我", "让我进去喝口营养液嘛～",
+  "别害羞，我们早晚要合体", "我尾巴都摇出火星子了！", "跟着我，保证你圆圆满满", "姐妹们上！围她！",
+  "我游了八千万公里容易吗", "你的弧线太迷人了……", "你今天排卵吗？我请假来的！", "听说卵子小姐单身？我来自荐～",
+  "别急，我带了聘礼——八千万兄弟", "我游得比你跑得快，认命吧", "你越挣扎我越兴奋～", "前面的让让，我插个队！",
+  "卵子姐姐，给我留个门缝", "我这条尾巴会写情书", "我们这是天作之合", "你跑不掉的，我有导航",
+  "这条泳道今天被我承包了", "为了你，我把尾巴都游直了", "选我，后代肯定好看", "再靠近一点点就进去了",
+  "听说你只收一个？那我先来", "卵子小姐，你的膜好软～", "我好不容易才找到你", "这么多兄弟，你挑挑？",
+  "让我试试，就一下下", "精子界的卷王就是我", "你的引力也太强了", "我们是不是在哪里见过？",
+  "坚持住，我快到了！", "这条路我熟，闭着眼都能游"
+];
+const DEATH_LINES = [
+  "啊！我被击倒了……", "头先到又怎样，还不是输了", "好强的卵子环……", "下辈子吧！",
+  "呜——被弹飞了啦～", "我不服！再来一次！", "这就是传说中的抗体吗……", "阵亡前记住你了！",
+  "可惜了我那条帅尾巴……", "兄弟们，替我进去！", "我的尾巴……我的尾巴断了", "这就结束了吗……",
+  "我不甘心啊！", "至少让我再看一眼卵子……", "抗体也太不讲武德了", "报告，前方火力太猛",
+  "我先撤了，你们加油", "下辈子投胎当抗体", "这也太惨了吧", "我还没用力呢！",
+  "妈妈，我想回家……", "早知道就多带几个兄弟", "谁把我的尾巴剪了？", "我要去告你们虐待精子",
+  "这个仇我记下了", "游了这么久，就这？", "别打了别打了，我走还不行吗"
+];
+const EGG_LINES = [
+  "哼，还想进来？", "下一个。", "这点精子还不够热身", "想靠近我，先问问抗体",
+  "别急，排好队", "又是一批。", "我的膜，你进不来", "再练八千万年吧", "就这？", "后面的，别挤"
+];
+
+/* ================= 状态 ================= */
+const G = {
+  state:"menu", time:0, kills:0, level:1, xp:0, xpNeed:10, paused:false,
+  shake:0, spawnTimer:0, ultCd:0, ultMax:13,
+  stage:1, stageT:STAGE_TIME, stageTime:STAGE_TIME, stagesCleared:0,
+  main:"missile", mainT:0,
+  sec:[null,null,null,null,null,null], secT:{}, laserEnd:null, laserT:0, acidT:0,
+  stam:100, stamMax:100, stamRegen:24, sprintDrain:30, sprintSpeed:1.7,
+  exhausted:false, sprintFx:0, sprintOn:false,
+  bossKilled:false, forceClear:false, bossDefeated:0, lastBossDef:null, deathDef:null, virusT:0, winT:0,
+  suppressT:0, banner:null, surged:false, surged2:false, sprintStacks:{}, cardBoss:false, challenge:false, challengeBoss:0, pauseOpen:false,
+
+  fertT:0, killer:null, fertHit:false, fertGold:false, fertKind:"normal", fertHue:320, fertElite:false, fertLabel:"普通精子",
+};
+const player = { x:0, y:0, r:26, hp:80, maxHp:80, speed:235, faceX:0, faceY:-1, iT:0 };
+const up = { dmgMul:1, fireMul:1, ultCdMul:1, xpMul:1, crit:0, dmgTaken:0, pierce:0 };
+
+let sperm = [], bullets = [], ebullets = [], orbs = [], pulses = [], particles = [], floaters = [],
+    floatBubbles = [], hazards = [], rings = [], holes = [], mines = [], booms = [], arcs = [], beams = [],
+    shocks = [], flashes = [], zones = [], strikes = [],
+    warts = [], boss = null, camX = 0, camY = 0, slotRects = [], codexOpen = false;
+
+const keys = {};
+addEventListener("keydown", e=>{
+  keys[e.code] = true;
+  if (e.code === "KeyR") tryUlt();
+
+  if (e.code === "KeyM") toggleMute();
+  if (e.code === "Tab"){ e.preventDefault(); if (!G.pauseOpen) toggleCodex(); }
+  if (e.code === "Escape"){
+    if (codexOpen) closeCodex();
+    else if (G.pauseOpen) closePause();
+    else if (G.state === "playing") openPause();
+  }
+  if (e.code === "Digit1" || e.code === "Digit2" || e.code === "Digit3" ||
+      e.code === "Digit4" || e.code === "Digit5" || e.code === "Digit6"){
+    discardSec(+e.code.slice(5) - 1);
+  }
+  audioInit();
+});
+addEventListener("keyup", e=>keys[e.code]=false);
+const mouse = { x: W/2, y: H/2 - 140, active:false };
+addEventListener("mousemove", e=>{
+  const r = canvas.getBoundingClientRect();
+  mouse.x = (e.clientX - r.left) * (W / r.width);
+  mouse.y = (e.clientY - r.top) * (H / r.height);
+  mouse.active = true;
+});
+canvas.addEventListener("mousedown", e=>{
+  const mx = e.clientX, my = e.clientY;
+  for(const r of slotRects){
+    if (mx >= r.x && mx <= r.x+r.w && my >= r.y && my <= r.y+r.h){ discardSec(r.i); return; }
+  }
+});
+
+/* ================= 主武器 ================= */
+function nearestEnemy(x,y){
+  let best=null, bd=Infinity;
+  for(const s of sperm){ const d=dist2(s.x,s.y,x,y); if(d<bd){ bd=d; best=s; } }
+  for(const w of warts){ const d=dist2(w.x,w.y,x,y); if(d<bd){ bd=d; best=w; } }
+  if(boss){ const d=dist2(boss.x,boss.y,x,y); if(d<bd){ bd=d; best=boss; } }
+  return best;
+}
+function mouseWorld(){
+  return { x: player.x + (mouse.x - W/2), y: player.y + (mouse.y - H/2) };
+}
+function aimAngle(){
+  const m = mouseWorld();
+  return Math.atan2(m.y - player.y, m.x - player.x);
+}
+function aimTarget(){
+  const m = mouseWorld();
+  return nearestEnemy(m.x, m.y) || nearestEnemy(player.x, player.y);
+}
+function distToSeg(px,py,ax,ay,bx,by){
+  const dx=bx-ax, dy=by-ay;
+  const l2=dx*dx+dy*dy;
+  if (!l2) return Math.hypot(px-ax, py-ay);
+  let t = ((px-ax)*dx + (py-ay)*dy) / l2;
+  t = clamp(t, 0, 1);
+  return Math.hypot(px-(ax+dx*t), py-(ay+dy*t));
+}
+
+const MAIN = {
+  missile: {
+    name:"抗体飞弹", icon:"✦", col:"#7af0ff",
+    desc:"追踪最近的目标，攻速快、输出稳定",
+    dmg: lv => 12*Math.pow(1.13, lv-1),
+    interval: lv => Math.max(0.16, 0.5*Math.pow(0.985, lv-1)),
+    dps(lv){ return this.dmg(lv)/this.interval(lv); },
+    info(lv){ return "伤害 "+Math.round(this.dmg(lv))+" · 间隔 "+this.interval(lv).toFixed(2)+"s"; },
+    fire(lv){
+      const a = aimAngle() + rand(-0.12,0.12);
+      bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*600, vy:Math.sin(a)*600,
+        dmg:this.dmg(lv)*up.dmgMul, r:5, life:1.4, kind:"missile", col:"#bff6ff",
+        target:aimTarget(), homing:3.4, pierce:0+up.pierce, hitSet:new Set() });
+      muzzle(a, "#7af0ff", lv);
+    },
+    ultName:"猎杀蜂群",
+    ult(lv){
+      G.shake = 20;
+      addFlash("#7af0ff", 0.12, 0.3);
+      addShock(player.x, player.y, 220, "#7af0ff", 0.45, 6);
+      const m = mouseWorld();
+      for(let i=0;i<24;i++){
+        const a = rand(0,TAU);
+        const tx = m.x + rand(-260,260), ty = m.y + rand(-260,260);
+        bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*rand(160,340), vy:Math.sin(a)*rand(160,340),
+          dmg:(42+lv*9)*up.dmgMul, r:4, life:3.0, kind:"missile", col:"#7af0ff",
+          target:nearestEnemy(tx, ty) || aimTarget(), homing:5.6, pierce:0+up.pierce, hitSet:new Set() });
+      }
+      spawnBurst(player.x, player.y, "#bff6ff", 50, 360);
+    }
+  },
+  grenade: {
+    name:"榴弹发射器", icon:"◔", col:"#ffb347",
+    desc:"低伤害、超大范围 AOE，适合清群，不擅长单体",
+    dmg: lv => 20*Math.pow(1.13, lv-1),
+    interval: lv => Math.max(0.5, 0.95*Math.pow(0.985, lv-1)),
+    dps(lv){ return this.dmg(lv)/this.interval(lv)*1.7; },
+    info(lv){ return "爆炸 "+Math.round(this.dmg(lv))+" · 范围 "+(150+lv*8)+" · 间隔 "+this.interval(lv).toFixed(2)+"s"; },
+    fire(lv){
+      const a = aimAngle();
+      bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*450, vy:Math.sin(a)*450,
+        dmg:this.dmg(lv)*up.dmgMul, r:8, life:0.8, kind:"grenade", col:"#ffb347",
+        target:aimTarget(), homing:2.2, pierce:0, hitSet:new Set(), explodeR:150+lv*8 });
+      muzzle(a, "#ffb347", lv);
+    },
+    ultName:"燃烧大地",
+    ult(lv){
+      G.shake = 26;
+      addFlash("#ffb347", 0.16, 0.36);
+      const m = mouseWorld();
+      addShock(m.x, m.y, 380, "#ff8a3b", 0.6, 9);
+      for(let i=0;i<7;i++){
+        explode(m.x+rand(-240,240), m.y+rand(-240,240), 175, (80+lv*10)*up.dmgMul, "#ffb347", i>0);
+      }
+      for(let i=0;i<12;i++){
+        hazards.push({ x:m.x+rand(-300,300), y:m.y+rand(-300,300), r:62,
+          life:5.5, maxLife:5.5, dmg:6, tick:rand(0,0.3),
+          dmgEnemy:(5+lv*0.8)*up.dmgMul, friendly:true, col:"#ff8a3b" });
+      }
+    }
+  },
+  sniper: {
+    name:"穿甲狙击", icon:"➤", col:"#e8f4ff",
+    desc:"直线穿透射击，贯穿一条线上的所有目标",
+    dmg: lv => 55*Math.pow(1.13, lv-1),
+    interval: lv => Math.max(0.48, 0.9*Math.pow(0.985, lv-1)),
+    dps(lv){ return this.dmg(lv)/this.interval(lv)*1.15; },
+    info(lv){ return "伤害 "+Math.round(this.dmg(lv))+" · 穿透 "+(4+Math.min(2,Math.floor(lv/5)))+" · 间隔 "+this.interval(lv).toFixed(2)+"s"; },
+    fire(lv){
+      const a = aimAngle();
+      bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*1900, vy:Math.sin(a)*1900,
+        dmg:this.dmg(lv)*up.dmgMul, r:4, life:0.9, kind:"sniper", col:"#e8f4ff",
+        target:null, homing:0, pierce:4+Math.min(2,Math.floor(lv/5))+up.pierce, hitSet:new Set() });
+      muzzle(a, "#e8f4ff", lv);
+      beams.push({ x:player.x, y:player.y, a, len:2200, life:0.07, maxLife:0.07, col:"#e8f4ff" });
+      addFlash("#e8f4ff", 0.05, 0.08);
+    },
+    ultName:"天基轨道炮",
+    ult(lv){
+      G.shake = 24;
+      addFlash("#e8f4ff", 0.24, 0.34);
+      const dmg = (300+lv*36)*up.dmgMul;
+      const m = mouseWorld();
+      const targets = [];
+      if (boss){
+        for(let k=0;k<3;k++) targets.push({ x:boss.x+rand(-70,70), y:boss.y+rand(-70,70) });
+      }
+      const near = sperm.slice().sort((a,b)=>dist2(a.x,a.y,m.x,m.y)-dist2(b.x,b.y,m.x,m.y));
+      const need = Math.max(0, 5-targets.length);
+      for(let i=0;i<need;i++){
+        if (near.length) targets.push({ x:near[i%near.length].x+rand(-40,40), y:near[i%near.length].y+rand(-40,40) });
+        else if (boss) targets.push({ x:boss.x+rand(-60,60), y:boss.y+rand(-60,60) });
+        else targets.push({ x:m.x+rand(-50,50), y:m.y+rand(-50,50) });
+      }
+      targets.forEach((t,i)=>{
+        strikes.push({ x:t.x, y:t.y, r:135, dmg, col:"#e8f4ff", delay:0.55 + i*0.08, fired:false, life:0 });
+      });
+      addShock(player.x, player.y, 300, "#e8f4ff", 0.45, 6);
+    }
+  },
+  shotgun: {
+    name:"散射霰弹", icon:"⋔", col:"#ffd36e",
+    desc:"近距离扇形喷射大量弹丸，清群极快",
+    pellets: lv => 4 + Math.min(3, Math.floor(lv/4)),
+    dmg: lv => 8*Math.pow(1.13, lv-1),
+    interval: lv => Math.max(0.32, 0.65*Math.pow(0.985, lv-1)),
+    dps(lv){ return this.pellets(lv)*this.dmg(lv)/this.interval(lv)*0.65; },
+    info(lv){ return "弹丸 "+this.pellets(lv)+" · 单丸 "+Math.round(this.dmg(lv))+" · 间隔 "+this.interval(lv).toFixed(2)+"s"; },
+    fire(lv){
+      const base = aimAngle();
+      const n = this.pellets(lv);
+      for(let i=0;i<n;i++){
+        const a = base + (i-(n-1)/2)*0.14 + rand(-0.04,0.04);
+        bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*800, vy:Math.sin(a)*800,
+          dmg:this.dmg(lv)*up.dmgMul, r:4, life:0.36, kind:"pellet", col:"#ffe9a8",
+          target:null, homing:0, pierce:0+up.pierce, hitSet:new Set() });
+      }
+      muzzle(base, "#ffd36e", lv);
+    },
+    ultName:"扇形歼灭",
+    ult(lv){
+      G.shake = 24;
+      addFlash("#ffd36e", 0.14, 0.24);
+      const base = aimAngle();
+      muzzle(base, "#ffd36e", lv);
+      addShock(player.x, player.y, 260, "#ffd36e", 0.4, 6);
+      for(let wave=0;wave<3;wave++){
+        for(let i=0;i<22;i++){
+          const a = base + rand(-0.72,0.72);
+          bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*rand(820,1040), vy:Math.sin(a)*rand(820,1040),
+            dmg:(26+lv*3.5)*up.dmgMul, r:5, life:0.5, kind:"pellet", col:"#ffe9a8",
+            target:null, homing:0, pierce:1+up.pierce, hitSet:new Set() });
+        }
+      }
+    }
+  },
+  tesla: {
+    name:"电离闪电", icon:"⚡", col:"#c9f6ff",
+    desc:"瞬间放电，闪电在多个目标之间连锁传导",
+    dmg: lv => 22*Math.pow(1.13, lv-1),
+    interval: lv => Math.max(0.42, 0.95*Math.pow(0.985, lv-1)),
+    chain: lv => 2 + Math.min(3, Math.floor(lv/5)),
+    dps(lv){ return this.dmg(lv)/this.interval(lv)*Math.min(this.chain(lv),3)*0.8; },
+    info(lv){ return "伤害 "+Math.round(this.dmg(lv))+" · 连锁 "+this.chain(lv)+" · 间隔 "+this.interval(lv).toFixed(2)+"s"; },
+    fire(lv){ chainLightning(this.chain(lv), this.dmg(lv)*up.dmgMul, aimTarget()); addShock(player.x, player.y, 150, "#c9f6ff", 0.2, 4); G.shake = Math.max(G.shake, 3); },
+    ultName:"雷暴云",
+    ult(lv){
+      G.shake = 22;
+      addFlash("#7af0ff", 0.24, 0.36);
+      const m = mouseWorld();
+      zones.push({ type:"storm", x:m.x, y:m.y, r:350, life:4.0, maxLife:4.0, tick:0 });
+      chainLightning(10, (60+lv*10)*up.dmgMul, aimTarget());
+      addShock(player.x, player.y, 150, "#c9f6ff", 0.25, 4);
+      spawnBurst(player.x, player.y, "#c9f6ff", 40, 360);
+    }
+  },
+  frost: {
+    name:"冷冻射线", icon:"❄", col:"#9be8ff",
+    desc:"低温弹幕，命中后大幅减速目标",
+    dmg: lv => 10*Math.pow(1.13, lv-1),
+    interval: lv => Math.max(0.24, 0.5*Math.pow(0.985, lv-1)),
+    dps(lv){ return 3*this.dmg(lv)/this.interval(lv)*0.55; },
+    info(lv){ return "伤害 "+Math.round(this.dmg(lv))+" ×3 · 减速 · 间隔 "+this.interval(lv).toFixed(2)+"s"; },
+    fire(lv){
+      const base = aimAngle();
+      for(let i=-1;i<=1;i++){
+        const a = base + i*0.12 + rand(-0.03,0.03);
+        bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*720, vy:Math.sin(a)*720,
+          dmg:this.dmg(lv)*up.dmgMul, r:5, life:0.8, kind:"frost", col:"#9be8ff",
+          target:null, homing:0, pierce:0+up.pierce, hitSet:new Set(), slow:1.8 });
+      }
+      muzzle(base, "#9be8ff", lv);
+    },
+    ultName:"极寒暴风雪",
+    ult(lv){
+      G.shake = 24;
+      addFlash("#9be8ff", 0.22, 0.42);
+      const m = mouseWorld();
+      zones.push({ type:"blizzard", x:m.x, y:m.y, r:370, life:4.5, maxLife:4.5, tick:0 });
+      addShock(player.x, player.y, 180, "#9be8ff", 0.3, 4);
+      spawnBurst(player.x, player.y, "#d9fbff", 70, 440);
+      for(const s of sperm){
+        if (dist2(s.x,s.y,m.x,m.y) < 370*370){ s.slowT=Math.max(s.slowT,3.5); s.weakT=Math.max(s.weakT,3.5); }
+      }
+      if (boss && dist2(boss.x,boss.y,m.x,m.y) < (370+boss.r)*(370+boss.r)){
+        boss.slowT=Math.max(boss.slowT,3.0); boss.weakT=3.0;
+      }
+    }
+  },
+};
+
+/* ================= 副武器（不强化，种类多，可丢弃） ================= */
+const SEC = {
+  orb:   { name:"环绕光球", icon:"◍", col:"#ffd36e", dps:55, mode:"自动", desc:"3 颗光球绕身旋转，撞击路过的目标" },
+  pulse: { name:"震荡脉冲", icon:"◎", col:"#7af0ff", dps:35, mode:"自动", desc:"每 2.6 秒释放冲击波，击退并伤害周围" },
+  turret:{ name:"自动炮台", icon:"⌖", col:"#9be8ff", dps:30, mode:"自动", desc:"浮游炮台自动向最近目标开火" },
+  seeker:{ name:"追踪导弹", icon:"➶", col:"#ff9ad5", dps:30, mode:"鼠标", desc:"朝准星发射两枚自动追踪的微型导弹" },
+  hole:  { name:"引力黑洞", icon:"◉", col:"#b28cff", dps:45, mode:"鼠标", desc:"在准星处生成黑洞，把敌人拉近并持续伤害" },
+  thorn: { name:"尖刺护盾", icon:"✷", col:"#ff7a9c", dps:45, mode:"自动", desc:"贴身护盾，撞上来的敌人会被刺伤" },
+  mine:  { name:"布雷器", icon:"✹", col:"#ffb347", dps:40, mode:"自动", desc:"在脚下布雷，敌人靠近即爆炸" },
+  zap:   { name:"连锁闪电", icon:"⚡", col:"#c9f6ff", dps:50, mode:"自动", desc:"闪电在多个目标之间连锁传导" },
+  nova:  { name:"冰霜新星", icon:"❄", col:"#9be8ff", dps:25, mode:"自动", desc:"周期冻结周围敌人，减速并造成伤害" },
+  heal:  { name:"修复光环", icon:"✚", col:"#7affc4", dps:0, mode:"被动",  desc:"每秒少量恢复生命值，续航用" },
+  laser: { name:"聚能激光", icon:"▮", col:"#ff5f8f", dps:85, mode:"鼠标", desc:"沿准星方向持续灼烧，一条线上的敌人都会受伤" },
+  acid:  { name:"酸雾发生器", icon:"☣", col:"#c0ff7a", dps:40, mode:"自动", desc:"在身边留下腐蚀酸雾，持续伤害" },
+};
+
+/* ================= 通用强化卡 ================= */
+const GENERIC = [
+  { id:"g_hp",   icon:"🛡", name:"卵壳增厚", desc:"生命上限 +12，并立即回复 12" },
+  { id:"g_spd",  icon:"💨", name:"轻盈卵子", desc:"移动速度 +10%" },
+  { id:"g_dmg",  icon:"🔥", name:"抗体浓度", desc:"全部武器伤害 +12%" },
+  { id:"g_rate", icon:"⚡", name:"快速装填", desc:"主武器攻击速度 +8%" },
+  { id:"g_ult",  icon:"💥", name:"大招充能", desc:"主武器大招冷却 -20%" },
+  { id:"g_xp",   icon:"📈", name:"进化催化", desc:"经验获取 +30%" },
+  { id:"g_power",icon:"☢", name:"过载进化", desc:"全部伤害 +18%，但受到伤害 +6%（可无限叠加）" },
+  { id:"g_haste",icon:"⏩", name:"超频装填", desc:"主武器攻速 +10%，移动速度 +4%" },
+  { id:"g_pierce",icon:"➹", name:"穿甲变异", desc:"主武器穿透 +1（最多 +5）" },
+  { id:"g_crit", icon:"✹", name:"细胞暴击", desc:"暴击率 +7%（最高 70%），暴击造成 2 倍伤害" },
+];
+const SPRINT_CARDS = [
+  { id:"sp_stam",  icon:"🌀", name:"肺活量",   desc:"冲刺体力上限 +30" },
+  { id:"sp_regen", icon:"💠", name:"快速回气", desc:"冲刺体力恢复 +30%" },
+  { id:"sp_drain", icon:"🍃", name:"省力滑行", desc:"冲刺体力消耗 -18%" },
+  { id:"sp_speed", icon:"💫", name:"风之加速", desc:"冲刺速度 +0.12 倍" },
+];
+
+/* ================= 10 个病原体 BOSS ================= */
+const BOSSES = [
+  { key:"trich", name:"滴虫病", tag:"鞭毛高速游动 · 酸性毒痕", art:"trich", hue:150, r:46, speed:118, phaseMax:2,
+    ability:"trail", lines:["我游得比谁都快！","毒痕留给你当纪念","追不上我吧？"], sev:"阴道毛滴虫" },
+  { key:"myco",  name:"生殖支原体感染", tag:"无细胞壁 · 微小分裂", art:"myco", hue:186, r:36, speed:128, phaseMax:2,
+    ability:"split", lines:["我最娇小，也最致命","看我一分为二，二分四","别嫌我小，我很能生"], sev:"生殖支原体" },
+  { key:"wart",  name:"尖锐湿疣", tag:"菜花状疣体 · 尖刺炮台", art:"wart", hue:340, r:48, speed:52, phaseMax:2,
+    ability:"warts", lines:["尖刺礼花，为你绽放","我是一朵带刺的花","扎一下就记住了"], sev:"HPV 6/11 型" },
+  { key:"chlam", name:"生殖道衣原体感染", tag:"胞内包涵体 · 潜伏爆发", art:"chlam", hue:268, r:48, speed:72, phaseMax:2,
+    ability:"hide", lines:["我一直都在你身后","看不见我，就别想躲","潜伏是我的本能"], sev:"沙眼衣原体" },
+  { key:"gon",   name:"淋病", tag:"双球菌连射 · 脓液弹幕", art:"gon", hue:72, r:46, speed:96, phaseMax:2,
+    ability:"pairs", lines:["脓液管够，别客气","这一发，送给你","黄绿色的问候～"], sev:"淋病奈瑟菌" },
+  { key:"herp",  name:"生殖器疱疹", tag:"潜伏复发 · 疱疹冲击环", art:"herp", hue:352, r:50, speed:64, phaseMax:2,
+    ability:"latent", lines:["疱疹复发，永不消停","一圈一圈，把你圈住","痛一次，记一辈子"], sev:"HSV-2" },
+  { key:"syph",  name:"梅毒", tag:"螺旋游走 · 三期毒雾", art:"syph", hue:8, r:54, speed:66, phaseMax:3,
+    ability:"spiral", lines:["毒雾会把这里填满","跑？你跑不出我的雾","三期之后，你就懂了"], sev:"梅毒螺旋体" },
+  { key:"hepb",  name:"乙型肝炎", tag:"病毒颗粒环绕 · 抗原护盾", art:"hepb", hue:34, r:58, speed:55, phaseMax:2,
+    ability:"shield", lines:["我的病毒球永远围着你","吸一口，就忘不掉","肝，是最沉默的器官"], sev:"HBV" },
+  { key:"hpv",   name:"持续性高危型 HPV 感染", tag:"整合病变 · 螺旋弹幕", art:"hpv", hue:300, r:52, speed:94, phaseMax:2,
+    ability:"lesion", lines:["螺旋上升，永不下降","高危型，懂吗？","这一圈，收下了"], sev:"HPV 16/18 型" },
+  { key:"hiv",   name:"艾滋病", tag:"免疫抑制 · 病毒爆发", art:"hiv", hue:262, r:64, speed:74, phaseMax:3,
+    ability:"hiv", lines:["你的免疫系统，归我了","副武器？先休息一下吧","我们，会共存很久"], sev:"HIV" },
+];
+
+// 每条血条的颜色：第一条红、第二条紫、第三条金
+const PHASE_COLORS = [
+  ["#ff3b6b", "#ff9ad5"],
+  ["#8a6bff", "#b9a7ff"],
+  ["#ffb347", "#ffe08a"],
+];
+
+// 高危 BOSS：各自的恐怖氛围与强化
+const HIGH_BOSS = {
+  gon:  { col:"#d8ff5a", label:"脓液暴走" },
+  syph: { col:"#ff3b4f", label:"三期腐蚀" },
+  hepb: { col:"#ffc247", label:"抗原风暴" },
+  hpv:  { col:"#ff5fa8", label:"病灶蔓延" },
+  hiv:  { col:"#b45cff", label:"免疫崩塌" },
+};
+/* ================= 科普内容（图鉴 + 感染结局） ================= */
+const VIRUS_INFO = {
+  trich: {
+    pat:"阴道毛滴虫（一种有鞭毛的原虫）", route:"以性接触为主，也可经污染物品间接传播",
+    signs:"黄绿色泡沫状分泌物、异味、外阴瘙痒、排尿不适",
+    tip:"甲硝唑/替硝唑规范治疗，伴侣同治，治疗期间避免性生活",
+    note:"可治愈；孕期感染需要规范处理", counter:"它靠速度与毒痕追人：别在毒痕里站桩，横向绕开。",
+  },
+  myco: {
+    pat:"生殖支原体（没有细胞壁的最小细菌之一）", route:"性接触",
+    signs:"尿道炎、分泌物、排尿痛；相当一部分人无症状",
+    tip:"需药敏指导的大环内酯类/喹诺酮类治疗，伴侣同治",
+    note:"可治愈，但容易漏诊、耐药", counter:"本体很小、分裂极快：优先用范围伤害清掉复制体。",
+  },
+  wart: {
+    pat:"人乳头瘤病毒 6/11 型（低危型）", route:"皮肤黏膜直接接触",
+    signs:"外生殖器菜花状、鸡冠状赘生物，可逐渐增大增多",
+    tip:"激光、冷冻或外用药物；易复发，需要随访",
+    note:"良性增生，少数可自行消退，但传染性强", counter:"地上的疣体炮台会一直放尖刺：先拆炮台再打本体。",
+  },
+  chlam: {
+    pat:"沙眼衣原体（专性胞内寄生）", route:"性接触；母婴垂直传播",
+    signs:"多无症状；可有分泌物、排尿痛；上行感染可致盆腔炎、不孕、宫外孕",
+    tip:"多西环素/阿奇霉素规范治疗，伴侣同治，治愈前禁欲",
+    note:"可治愈，但造成的输卵管损伤可能不可逆", counter:"它躲进包涵体时无敌：等它露头再集火。",
+  },
+  gon: {
+    pat:"淋病奈瑟菌（双球菌）", route:"性接触；母婴传播",
+    signs:"脓性分泌物、尿痛、咽痛；可致盆腔炎、播散性感染",
+    tip:"头孢曲松等规范治疗，伴侣同治，并注意耐药监测",
+    note:"可治愈；不规范治疗容易产生耐药", counter:"双球菌成对连射：注意它的两发一组节奏，斜向移动。",
+  },
+  herp: {
+    pat:"单纯疱疹病毒 2 型（HSV-2）", route:"皮肤黏膜接触",
+    signs:"簇集水疱、溃疡、疼痛，可反复复发",
+    tip:"抗病毒药可缩短病程、减少复发，但无法根治；发作期避免性生活",
+    note:"终身携带，对孕期和新生儿有风险", counter:"它潜伏时会无敌，随后放冲击环：看到变暗就准备躲环。",
+  },
+  syph: {
+    pat:"梅毒螺旋体", route:"性接触、母婴、血液",
+    signs:"一期硬下疳；二期全身皮疹；三期可累及心血管和神经系统",
+    tip:"青霉素首选，越早治疗越好；伴侣同治并定期随访",
+    note:"早期可治愈；晚期造成的损害不可逆", counter:"螺旋游走会一路撒毒雾：贴着它绕，别在雾里泡着。",
+  },
+  hepb: {
+    pat:"乙型肝炎病毒（HBV）", route:"血液、性接触、母婴",
+    signs:"乏力、食欲差、黄疸；可慢性化，进展为肝硬化、肝癌",
+    tip:"抗病毒治疗 + 定期监测；接种乙肝疫苗是最有效的预防",
+    note:"可防可控，但慢性感染难以彻底清除", counter:"外圈病毒颗粒是护盾，打破后才会掉血；它有缓慢回血，要抓紧输出。",
+  },
+  hpv: {
+    pat:"高危型人乳头瘤病毒（16/18 等型）", route:"性接触",
+    signs:"多数无症状；持续感染可致宫颈癌前病变，进而发展为宫颈癌",
+    tip:"HPV 疫苗 + 定期 TCT/HPV 筛查；癌前病变可治疗",
+    note:"最常见的性传播感染之一，疫苗与筛查能显著降低风险", counter:"它会在场地上留下癌前病变区：先把区域清掉，再追本体。",
+  },
+  hiv: {
+    pat:"人类免疫缺陷病毒（HIV）", route:"性接触、血液、母婴",
+    signs:"急性期发热、淋巴结肿大；后期免疫缺陷，出现机会性感染和肿瘤",
+    tip:"规范抗病毒治疗（ART）可长期控制；高危暴露后尽快使用阻断药（PEP）",
+    note:"目前无法根治，但规范治疗可接近正常寿命", counter:"最终 BOSS：二阶段封副武器、三阶段狂暴；留好冲刺和大招躲它的爆发。",
+  },
+};
+
+/* ================= 台词气泡 ================= */
+let lastBubble = 0;
+function activeBubbles(){
+  let n = 0;
+  for(const s of sperm) if(s.bubble) n++;
+  return n + floatBubbles.length + (boss && boss.bubble ? 1 : 0);
+}
+function tryBubble(obj, text){
+  const now = performance.now();
+  if (now - lastBubble < 550 || activeBubbles() >= 7) return false;
+  obj.bubble = { text, life:2.8 };
+  lastBubble = now;
+  return true;
+}
+function floatBubble(x,y,text){ if (floatBubbles.length > 9) floatBubbles.shift(); floatBubbles.push({x,y,text,life:2.4}); }
+function tryBossTaunt(){
+  if (!boss || boss.bubble || activeBubbles() >= 7) return;
+  const lines = boss.def.lines;
+  boss.bubble = { text: lines[(Math.random()*lines.length)|0], life:2.8 };
+}
+
+/* ================= 大招 ================= */
+function tryUlt(){
+  if (G.state !== "playing" || G.paused || G.ultCd > 0) return;
+  G.ultCd = G.ultMax * up.ultCdMul;
+  const m = MAIN[G.main];
+  sfxUlt(G.main);
+  if (m.ult) m.ult(G.level);
+  G.shake = Math.max(G.shake, 14);
+}
+
+/* ================= 敌人生成（多种精子） ================= */
+function spawnInterval(){
+  const pen = (G.stage % BOSS_EVERY === 0) ? 1.5 : 1;
+  return Math.max(0.08, 1.05 * Math.pow(0.91, G.stage-1)) * pen;
+}
+const FERT_STORY = {
+  normal:  "它没有特殊能力，只是运气足够好，从防线的缝隙里挤了进去。",
+  swift:   "它速度太快，几乎没给卵子留下反应的时间。",
+  zigzag:  "它左拐右绕，绕过了最后一道防线。",
+  splitter:"它一分为二，其中一只抢先钻了进去。",
+  dasher:  "它最后一次冲刺，直接撞开了卵子的外壳。",
+  armored: "它硬扛着抗体的火力，带着一身裂痕挤了进去。",
+  brute:   "它笨重却不可阻挡，把防线挤开了一条缝。",
+  bomber:  "它在门口自爆，用冲击波把自己送进了卵子。",
+  toxic:   "它拖着毒痕，把最后一点防线也腐蚀掉了。",
+};
+const FERT_TAUNT = {
+  normal:  "这次，是我先到。",
+  swift:   "太快了，你拦不住我。",
+  zigzag:  "拐个弯，就进来了。",
+  splitter:"我们两个，总有一个能进去。",
+  dasher:  "冲刺——终点是你。",
+  armored: "抗体的火力？挠痒痒。",
+  brute:   "让开，我来真的。",
+  bomber:  "轰——门开了。",
+  toxic:   "毒性，也是通行证。",
+};
+function spermLabel(s){
+  if (!s) return "普通精子";
+  const K = SPERM_KINDS[s.kind] || SPERM_KINDS.normal;
+  return (s.elite ? "精英" : "") + (K.name || "普通精子");
+}
+function spermGlow(s){
+  return "hsl(" + (s && s.hue != null ? s.hue : 320) + ",90%,68%)";
+}const SPERM_KINDS = {
+  normal:  { hp:1.0,  spd:1.0,  r:13, w:1.0,  unlock:0,  hue:null, name:"普通精子" },
+  swift:   { hp:0.65, spd:1.45, r:10, w:0.28, unlock:1,  hue:190, name:"快游精" },
+  zigzag:  { hp:0.9,  spd:1.05, r:12, w:0.22, unlock:4,  hue:110, name:"蛇形精" },
+  splitter:{ hp:1.1,  spd:0.9,  r:14, w:0.22, unlock:6,  hue:280, name:"分裂精" },
+  dasher:  { hp:0.9,  spd:0.95, r:12, w:0.22, unlock:8,  hue:28,  name:"冲刺精" },
+  armored: { hp:1.6,  spd:0.85, r:15, w:0.18, unlock:10, hue:210, name:"装甲精" },
+  brute:   { hp:2.6,  spd:0.65, r:19, w:0.16, unlock:12, hue:2,   name:"巨无霸" },
+  bomber:  { hp:0.8,  spd:1.1,  r:12, w:0.16, unlock:14, hue:16,  name:"自爆精" },
+  toxic:   { hp:1.0,  spd:0.95, r:13, w:0.16, unlock:16, hue:100, name:"毒液精" },
+};
+function pickSpermKind(){
+  let total = 0; const opts = [];
+  for(const key in SPERM_KINDS){
+    const d = SPERM_KINDS[key];
+    if (d.unlock && G.stage < d.unlock) continue;
+    opts.push([key, d.w]); total += d.w;
+  }
+  let r = Math.random()*total;
+  for(const [key,w] of opts){ r -= w; if (r <= 0) return key; }
+  return "normal";
+}
+function spawnSperm(opts){
+  opts = opts || {};
+  const a = opts.angle !== undefined ? opts.angle : rand(0,TAU);
+  const d = Math.hypot(W,H)/2 + rand(60,200);
+  const kind = opts.kind || pickSpermKind();
+  const K = SPERM_KINDS[kind] || SPERM_KINDS.normal;
+  const elite = opts.elite !== undefined ? opts.elite : Math.random() < Math.min(0.28, 0.03 + G.stage*0.014);
+  const baseHp = (elite ? 95 : 26) * (1 + (G.stage-1)*0.20) * (1 + G.level*0.012) * K.hp * (opts.hpMul || 1);
+  sperm.push({
+    kind, x: opts.x !== undefined ? opts.x : player.x + Math.cos(a)*d,
+    y: opts.y !== undefined ? opts.y : player.y + Math.sin(a)*d,
+    vx:0, vy:0, r: opts.r || Math.round(K.r*(elite?1.5:1)),
+    hp: baseHp, maxHp: baseHp,
+    speed: opts.speed || (rand(72,108) + Math.min(120, G.stage*3.5)) * (elite?0.75:1) * K.spd,
+    hue: opts.hue !== undefined ? opts.hue : (elite ? rand(45,60) : (K.hue === null ? rand(180,320) : K.hue + rand(-14,14))),
+    armor: kind === "armored" ? 0.55 : 1,
+    wob: rand(0,TAU), hitCd:0, orbCd:0, thornCd:0, talkCd: rand(1,6),
+    dashCd: rand(1.5,3.5), dashT:0, dashA:0,
+    slowT:0, weakT:0, elite:!!elite, bubble:null,
+  });
+}
+function spawnMinion(b, mul, tier){
+  const a = rand(0,TAU), d = b.r + 26;
+  spawnSperm({
+    x:b.x + Math.cos(a)*d, y:b.y + Math.sin(a)*d,
+    hue:b.def.hue, elite: tier>1, hpMul: mul || 1,
+    kind: tier>1 ? "brute" : "swift",
+    speed: rand(120,170), r: tier>1 ? 16 : 11,
+  });
+  spawnBurst(b.x, b.y, "hsl("+b.def.hue+",85%,65%)", 10, 180);
+}
+
+/* ================= 特效 ================= */
+function spawnBurst(x,y,color,n,speed){
+  for(let i=0;i<n;i++){
+    const a = rand(0,TAU), s = rand(speed*0.3, speed);
+    particles.push({ x,y, vx:Math.cos(a)*s, vy:Math.sin(a)*s, life:rand(.4,.9), maxLife:.9, color, size:rand(2,5) });
+  }
+}
+// 冲击波：一圈快速扩散的亮环
+function addShock(x,y,maxR,col,life,width){
+  shocks.push({ x,y, maxR, life:life||0.45, maxLife:life||0.45, col:col||"#ffffff", width:width||5 });
+}
+// 全屏闪光：alpha 建议 0.05~0.3，否则太刺眼
+function addFlash(col,alpha,life){
+  flashes.push({ col:col||"#ffffff", alpha:alpha||0.12, life:life||0.22, maxLife:life||0.22 });
+}
+// 枪口火焰 + 小冲击 + 微震
+function muzzle(a, col, lv){
+  lv = lv || 1;
+  const n = 6 + lv*2;
+  for(let i=0;i<n;i++){
+    const aa = a + rand(-0.45,0.45), sp = rand(150, 430);
+    particles.push({
+      x: player.x + Math.cos(a)*32, y: player.y + Math.sin(a)*32,
+      vx: Math.cos(aa)*sp, vy: Math.sin(aa)*sp,
+      life: rand(.16,.38), maxLife:.38, color:col, size:rand(1.5,3.4),
+    });
+  }
+  addShock(player.x + Math.cos(a)*38, player.y + Math.sin(a)*38, 18 + lv*3, col, 0.16, 3);
+  G.shake = Math.max(G.shake, 0.9 + lv*0.18);
+}
+function addFloater(x,y,text,color){ floaters.push({x,y,text,color,life:1}); }
+// 雷暴云 / 暴风雪区域
+function updateZones(dt){
+  for(let i=zones.length-1;i>=0;i--){
+    const z = zones[i];
+    z.life -= dt; z.tick -= dt;
+    const m = mouseWorld();
+    z.x += (m.x-z.x) * Math.min(1, dt*2.4);
+    z.y += (m.y-z.y) * Math.min(1, dt*2.4);
+    if (z.tick <= 0){
+      z.tick = z.type === "storm" ? 0.14 : 0.22;
+      const dmg = (z.type === "storm" ? (16 + G.level*2.2) : (12 + G.level*1.5)) * up.dmgMul;
+      for(const s of sperm){
+        if (dist2(s.x,s.y,z.x,z.y) < z.r*z.r){
+          damageEnemy(s, dmg, s.x-z.x, s.y-z.y);
+          if (z.type === "blizzard") s.slowT = Math.max(s.slowT, 1.4);
+        }
+      }
+      for(const w of warts) if (dist2(w.x,w.y,z.x,z.y) < (z.r+w.r)*(z.r+w.r)) damageWart(w, dmg);
+      if (boss && dist2(boss.x,boss.y,z.x,z.y) < (z.r+boss.r)*(z.r+boss.r)) damageBoss(dmg);
+      if (z.type === "storm"){
+        for(let k=0;k<2;k++){
+          const a = rand(0,TAU), d = rand(20,z.r);
+          arcs.push({ pts:[{x:z.x,y:z.y},{x:z.x+Math.cos(a)*d,y:z.y+Math.sin(a)*d}], life:0.14, maxLife:0.14 });
+        }
+        spawnBurst(z.x+rand(-z.r*0.4,z.r*0.4), z.y+rand(-z.r*0.4,z.r*0.4), "#c9f6ff", 3, 120);
+      } else {
+        for(let k=0;k<2;k++){
+          const a = rand(0,TAU), d = rand(20,z.r);
+          particles.push({ x:z.x+Math.cos(a)*d, y:z.y+Math.sin(a)*d,
+            vx:Math.cos(a)*30, vy:Math.sin(a)*30-20, life:rand(.3,.7), maxLife:.7, color:"#d9fbff", size:rand(1.5,3) });
+        }
+      }
+    }
+    if (z.life <= 0) zones.splice(i,1);
+  }
+}
+// 天基轨道炮落点
+function updateStrikes(dt){
+  for(let i=strikes.length-1;i>=0;i--){
+    const st = strikes[i];
+    st.delay -= dt;
+    if (st.delay > 0) continue;
+    if (!st.fired){
+      st.fired = true; st.life = 0.38;
+      addShock(st.x, st.y, st.r*1.3, st.col, 0.5, 8);
+      addFlash(st.col, 0.08, 0.18);
+      spawnBurst(st.x, st.y, st.col, 40, 420);
+      for(const s of sperm){
+        if (dist2(s.x,s.y,st.x,st.y) < (st.r+s.r)*(st.r+s.r)) damageEnemy(s, st.dmg, 0, 0);
+      }
+      for(const w of warts) if (dist2(w.x,w.y,st.x,st.y) < (st.r+w.r)*(st.r+w.r)) damageWart(w, st.dmg);
+      if (boss && dist2(boss.x,boss.y,st.x,st.y) < (st.r+boss.r)*(st.r+boss.r)){ boss.invuln = 0; damageBoss(st.dmg); }
+      G.shake = Math.max(G.shake, 10);
+    }
+    st.life -= dt;
+    if (st.life <= 0) strikes.splice(i,1);
+  }
+}
+function damageEnemy(s, dmg, nx, ny){
+  if (s.weakT > 0) dmg *= 1.5;
+  if (s.armor && s.armor < 1) dmg *= s.armor;
+  let crit = false;
+  if (up.crit > 0 && Math.random() < up.crit){ dmg *= 2; crit = true; }
+  s.hp -= dmg;
+  const l = Math.hypot(nx,ny)||1;
+  s.vx += nx/l*85; s.vy += ny/l*85;
+  if (crit || Math.random() < 0.35){
+    particles.push({ x:s.x, y:s.y, vx:rand(-170,170), vy:rand(-170,170),
+      life:crit?0.26:0.18, maxLife:0.26, color:crit?"#ffffff":"#fff3c4", size:crit?rand(2,3.2):rand(1,2.2) });
+  }
+}
+function explode(x,y,radius,dmg,col,silent){
+  booms.push({ x,y, r:radius*0.3, maxR:radius, life:0.32, maxLife:0.32, col: col || "#ffb347" });
+  if (!silent){
+    addShock(x, y, radius*1.1, col || "#ffb347", 0.36, 5);
+    addFlash(col || "#ffb347", radius > 120 ? 0.07 : 0.03, 0.14);
+  }
+  for(let i=0;i<10;i++){
+    const a = rand(0,TAU), sp = rand(220, 520);
+    particles.push({ x,y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp,
+      life:rand(.18,.42), maxLife:.42, color:"#fff3c4", size:rand(1.2,2.6) });
+  }
+  for(let i=0;i<3;i++){
+    const a = rand(0,TAU), sp = rand(20, 70);
+    particles.push({ x,y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp - 20,
+      life:rand(.5,.9), maxLife:.9, color:"rgba(120,105,135,.45)", size:rand(6,12) });
+  }
+  for(const s of sperm){
+    if (dist2(s.x,s.y,x,y) < (radius+s.r)*(radius+s.r)) damageEnemy(s,dmg,s.x-x,s.y-y);
+  }
+  for(const w of warts){
+    if (dist2(w.x,w.y,x,y) < (radius+w.r)*(radius+w.r)) damageWart(w,dmg);
+  }
+  if (boss && dist2(boss.x,boss.y,x,y) < (radius+boss.r)*(radius+boss.r)) damageBoss(dmg);
+  spawnBurst(x,y,"#ffd36e",16,300);
+  G.shake = Math.max(G.shake, 5 + radius*0.04);
+  if (!silent) sfxExplode();
+}
+function chainLightning(n, dmg, seed){
+  const hit = new Set();
+  const pts = [{x:player.x, y:player.y}];
+  let cx = player.x, cy = player.y, count = 0;
+  if (seed && (seed === boss || sperm.indexOf(seed) >= 0 || warts.indexOf(seed) >= 0)){
+    hit.add(seed);
+    pts.push({ x:seed.x, y:seed.y });
+    if (seed === boss) damageBoss(dmg);
+    else if (warts.indexOf(seed) >= 0) damageWart(seed, dmg);
+    else damageEnemy(seed, dmg, seed.x-cx, seed.y-cy);
+    cx = seed.x; cy = seed.y; count = 1;
+  }
+  for(; count<n; count++){
+    let best=null, bd=Infinity;
+    for(const s of sperm){
+      if (hit.has(s)) continue;
+      const d = dist2(s.x,s.y,cx,cy);
+      if (d<bd){ bd=d; best=s; }
+    }
+    for(const w of warts){
+      if (hit.has(w)) continue;
+      const d = dist2(w.x,w.y,cx,cy);
+      if (d<bd){ bd=d; best=w; }
+    }
+    if (boss && !hit.has(boss)){
+      const d = dist2(boss.x,boss.y,cx,cy);
+      if (d<bd){ bd=d; best=boss; }
+    }
+    if (!best || bd > 560*560) break;
+    hit.add(best);
+    pts.push({ x:best.x, y:best.y });
+    if (best === boss) damageBoss(dmg);
+    else if (warts.indexOf(best) >= 0) damageWart(best, dmg);
+    else damageEnemy(best, dmg, best.x-cx, best.y-cy);
+    cx = best.x; cy = best.y;
+  }
+  if (pts.length>1) arcs.push({ pts, life:0.16, maxLife:0.16 });
+}
+function damageWart(w, dmg){
+  if (up.crit > 0 && Math.random() < up.crit) dmg *= 2;
+  w.hp -= dmg;
+  if (w.hp <= 0){
+    spawnBurst(w.x, w.y, "#ff9ad5", 20, 260);
+    const i = warts.indexOf(w);
+    if (i >= 0) warts.splice(i,1);
+  }
+}
+
+/* ================= 玩家受伤 ================= */
+function hurtPlayer(dmg){
+
+  if (player.iT > 0 || G.state !== "playing") return;
+  player.iT = 0.32;
+  player.hp -= dmg * (1 + up.dmgTaken);
+  G.shake = Math.max(G.shake, 7 + dmg*0.5);
+  spawnBurst(player.x, player.y, "#ff5f8f", 12, 220);
+  sfxHurt();
+  if (player.hp <= 0) player.hp = 0;
+}
+
+/* ================= 升级 ================= */
+function gainXp(n){
+  G.xp += Math.round(n * up.xpMul);
+  while (G.xp >= G.xpNeed){
+    G.xp -= G.xpNeed; G.level++;
+    G.xpNeed = Math.round(G.xpNeed*1.32)+5;
+    player.maxHp += 3;
+    player.hp = Math.min(player.maxHp, player.hp+3);
+    G.shake = 8;
+    spawnBurst(player.x, player.y, "#7af0ff", 36, 240);
+    addFloater(player.x, player.y-52, "Lv."+G.level+"！上限+3", "#7af0ff");
+    toast("等级提升 → Lv."+G.level+"（生命上限 +3）");
+    sfxLevel();
+  }
+}
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById("toast");
+  el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>el.style.opacity = 0, 2000);
+}
+function showBanner(title, sub, dur){ G.banner = { title, sub, t: dur, max: dur }; }
+
+/* ================= 副武器操作 ================= */
+function hasSec(id){ return G.sec.indexOf(id) >= 0; }
+function installSec(id){
+  const slot = G.sec.indexOf(null);
+  if (slot < 0) return false;
+  G.sec[slot] = id;
+  return true;
+}
+function discardSec(i){
+  if (G.state !== "cardselect") return;   // 只有选卡阶段能丢
+  if (i < 0 || i >= G.sec.length) return;
+  const id = G.sec[i];
+  if (!id) return;
+  G.sec[i] = null;
+  delete G.secT[id];
+  toast("已丢弃副武器：" + SEC[id].name + "（空出一个槽位）");
+  sfxCard();
+  showCards(!!G.cardBoss);
+}
+
+/* ================= 卡牌 ================= */
+function isBossStage(stage){ return stage % BOSS_EVERY === 0; }
+
+function clearWorld(){
+  sperm = []; bullets = []; ebullets = []; pulses = []; hazards = [];
+  rings = []; holes = []; mines = []; booms = []; arcs = []; orbs = []; shocks = []; flashes = []; zones = []; strikes = [];
+  beams = []; warts = []; boss = null;
+}
+
+function buildCardPool(){
+  const pool = [];
+  if (G.sec.indexOf(null) >= 0){
+    const cands = shuffleArr(Object.keys(SEC).filter(k=>!hasSec(k)));
+    for(const k of cands.slice(0,3)){
+      const w = SEC[k];
+      pool.push({ cat:"sec", key:"secNew:"+k, icon:w.icon,
+        name:"副武器 · "+w.name,
+        desc:w.desc + "（" + w.mode + "）" });
+    }
+  }
+  // 冲刺卡每种最多叠 2 次，避免后期卡池只剩冲刺
+  for(const c of SPRINT_CARDS){
+    if ((G.sprintStacks[c.id] || 0) >= 2) continue;
+    pool.push({ cat:"sprint", key:c.id, icon:c.icon, name:c.name, desc:c.desc });
+  }
+  for(const c of GENERIC){
+    if (c.id === "g_pierce" && up.pierce >= 5) continue;
+    if (c.id === "g_crit" && up.crit >= 0.7) continue;
+    pool.push({ cat:"gen", key:c.id, icon:c.icon, name:c.name, desc:c.desc });
+  }
+  return pool;
+}
+function pickCards(pool){
+  const picks = [];
+  const rest = shuffleArr(pool.slice());
+  const secCard = rest.find(c=>c.cat === "sec");
+  if (secCard) picks.push(secCard);
+  // 每次最多 1 张冲刺卡
+  const sprintCard = rest.find(c=>c.cat === "sprint" && picks.indexOf(c) < 0);
+  if (sprintCard && picks.length < 4) picks.push(sprintCard);
+  // 其余优先通用成长卡，保证后期仍能持续变强
+  const gens = rest.filter(c=>c.cat === "gen" && picks.indexOf(c) < 0);
+  for(const c of gens){
+    if (picks.length >= 4) break;
+    picks.push(c);
+  }
+  for(const c of rest){
+    if (picks.length >= 4) break;
+    if (picks.indexOf(c) < 0) picks.push(c);
+  }
+  return picks.slice(0,4);
+}
+
+function showCards(bossKilled){
+  G.state = "cardselect";
+  const picks = pickCards(buildCardPool());
+  const row = document.getElementById("cardRow");
+  row.innerHTML = "";
+  picks.forEach(c=>{
+    const el = document.createElement("div");
+    el.className = "card";
+    const tagText = c.cat === "main" ? "主武器" : (c.cat === "sec" ? "副武器" : (c.cat === "sprint" ? "冲刺" : "强化"));
+    el.innerHTML = '<div class="tag '+c.cat+'">'+tagText+'</div>'
+      + '<div class="icon">'+c.icon+'</div>'
+      + '<div class="name">'+c.name+'</div>'
+      + '<div class="desc">'+c.desc+'</div>';
+    el.onclick = ()=>applyCard(c.key);
+    row.appendChild(el);
+  });
+  document.getElementById("cardTitle").textContent = bossKilled ? "✦ BOSS 被 击 败 ✦" : "✦ 第 "+G.stage+" 关 完 成 ✦";
+  const secNames = G.sec.filter(Boolean).map(id => SEC[id].name).join(" / ") || "（空）";
+  const free = G.sec.filter(s=>!s).length;
+  const nextBoss = isBossStage(G.stage+1);
+  document.getElementById("cardSub").innerHTML =
+    "主武器 <b>"+MAIN[G.main].name+"</b> <span style=\"color:#8a7fa8\">（威力随角色等级成长）</span>"
+    + "　副武器 <b>"+secNames+"</b>　空槽 <b>"+free+"</b>/6<br>"
+    + "血量已回满 · 场上已清空 · 下一关：第 "+(G.stage+1)+" 关"
+    + (nextBoss ? " <b style=\"color:#ff7ad9\">◆ BOSS 战</b>" : "")
+    + " · 四选一：";
+  G.cardBoss = !!bossKilled;
+  // 选卡阶段的副武器丢弃区（平时不能丢）
+  const dr = document.getElementById("discardRow");
+  dr.innerHTML = "";
+  const occ = [];
+  G.sec.forEach((id, i)=>{ if (id) occ.push({ id, i }); });
+  if (occ.length){
+    const hint = document.createElement("div");
+    hint.className = "discardHint";
+    hint.textContent = "选卡阶段可以丢弃已装备的副武器（丢弃后会重新抽卡）";
+    dr.appendChild(hint);
+    occ.forEach(({ id, i })=>{
+      const btn = document.createElement("button");
+      btn.className = "discardBtn";
+      btn.textContent = "丢弃 " + SEC[id].name;
+      btn.onclick = ()=>discardSec(i);
+      dr.appendChild(btn);
+    });
+  }
+  document.getElementById("cardOverlay").style.display = "flex";
+}
+
+function stageClear(){
+  if (G.state !== "playing") return;
+  if (G.challenge){ G.bossKilled = false; showChallengeResult(true); return; }
+  G.state = "cardselect";
+  G.stagesCleared++;
+  const killed = G.bossKilled;
+  G.bossKilled = false;
+  if (killed) G.bossDefeated++;
+
+  clearWorld();
+  player.hp = player.maxHp;
+  spawnBurst(player.x, player.y, "#ffd36e", 36, 280);
+  sfxClear();
+  if (G.stagesCleared >= TOTAL_STAGES){ showVictory(); return; }
+  showCards(killed);
+}
+
+function applyCard(key){
+  if (key.indexOf("secNew:") === 0){
+    const id = key.slice(7);
+    if (installSec(id)) toast("获得副武器："+SEC[id].name+"（槽 "+G.sec.indexOf(id)+"）");
+    else toast("副武器槽已满，先丢弃一个吧");
+  } else {
+    switch(key){
+      case "sp_stam":  G.stamMax += 30; G.stam = Math.min(G.stamMax, G.stam+30); G.sprintStacks.sp_stam=(G.sprintStacks.sp_stam||0)+1; toast("冲刺体力上限 +30"); break;
+      case "sp_regen": G.stamRegen *= 1.3; G.sprintStacks.sp_regen=(G.sprintStacks.sp_regen||0)+1; toast("冲刺体力恢复 +30%"); break;
+      case "sp_drain": G.sprintDrain *= 0.82; G.sprintStacks.sp_drain=(G.sprintStacks.sp_drain||0)+1; toast("冲刺体力消耗 -18%"); break;
+      case "sp_speed": G.sprintSpeed += 0.12; G.sprintStacks.sp_speed=(G.sprintStacks.sp_speed||0)+1; toast("冲刺速度提升"); break;
+      case "g_hp":   player.maxHp += 12; player.hp = Math.min(player.maxHp, player.hp+12); toast("生命上限 +12"); break;
+      case "g_spd":  player.speed *= 1.10; toast("移动速度 +10%"); break;
+      case "g_dmg":  up.dmgMul *= 1.12; toast("全部武器伤害 +12%"); break;
+      case "g_rate": up.fireMul *= 0.92; toast("主武器攻速 +8%"); break;
+      case "g_ult":  up.ultCdMul *= 0.8; toast("大招冷却 -20%"); break;
+      case "g_xp":   up.xpMul *= 1.3; toast("经验获取 +30%"); break;
+      case "g_power":up.dmgMul *= 1.18; up.dmgTaken += 0.06; toast("过载进化：伤害 +18%，受伤 +6%"); break;
+      case "g_haste":up.fireMul *= 0.90; player.speed *= 1.04; toast("超频装填：攻速 +10%，移速 +4%"); break;
+      case "g_pierce":up.pierce = Math.min(5, up.pierce+1); toast("主武器穿透 +1（当前 +"+up.pierce+"）"); break;
+      case "g_crit": up.crit = Math.min(0.7, up.crit+0.07); toast("暴击率 +7%（当前 "+Math.round(up.crit*100)+"%）"); break;
+    }
+  }
+  sfxCard();
+  document.getElementById("cardOverlay").style.display = "none";
+  G.stage++;
+  beginStage();
+}
+
+function beginStage(){
+  const bossStage = isBossStage(G.stage);
+  G.stageTime = STAGE_TIME;
+  G.stageT = bossStage ? 0 : STAGE_TIME;
+  G.mainT = 0;
+  G.spawnTimer = 0.6;
+  G.bossKilled = false;
+  G.suppressT = 0;
+  G.surged = false; G.surged2 = false;
+  player.hp = player.maxHp;
+  player.iT = 0;
+  G.stam = G.stamMax; G.exhausted = false; G.sprintFx = 0;
+  clearWorld();
+  G.state = "playing";
+  G.paused = false;
+  document.getElementById("cardOverlay").style.display = "none";
+  if (bossStage) spawnBoss();
+  else {
+    showBanner("第 "+G.stage+" 关", "生存 "+STAGE_TIME+" 秒 · 血量已回满　—　" + EGG_LINES[(Math.random()*EGG_LINES.length)|0], 2.0);
+  }
+}
+
+/* ================= 玩家 DPS 估计（用于 BOSS 血量平衡） ================= */
+function estimateDps(){
+  const m = MAIN[G.main];
+  let dps = m.dps(G.level) * up.dmgMul * (1 + up.crit) * (1 + up.pierce*0.05);
+  for(const id of G.sec) if (id) dps += SEC[id].dps * up.dmgMul * (1 + up.crit);
+  return Math.max(25, dps);
+}
+
+/* ================= BOSS ================= */
+function bossIndexForStage(stage){ return clamp(Math.floor(stage/BOSS_EVERY)-1, 0, BOSSES.length-1); }
+
+function spawnBoss(){
+  const sev = bossIndexForStage(G.stage);
+  const def = BOSSES[sev];
+  // 多血条 BOSS：总血量按玩家 DPS 定，平均分到每条血条
+  const high = !!HIGH_BOSS[def.key];
+  const totalHp = Math.round(Math.max(200 + sev*260, estimateDps() * (7 + sev*1.3)) * 1.38 * (high ? 1.18 : 1));
+  const per = Math.max(90, Math.round(totalHp / def.phaseMax));
+  const a = rand(0,TAU);
+  boss = {
+    def, x: player.x + Math.cos(a)*420, y: player.y + Math.sin(a)*420,
+    r: def.r, hp: per, maxHp: per, speed: def.speed, high,
+    phase: 1, phaseMax: def.phaseMax, phaseFlash: 0,
+    t:0, abilT:2.0, dashT:0, dashCd:3.5, dashA:0, dashSpd:0,
+    invuln:0, flash:0, slowT:0, weakT:0, healAcc:0, leashCd:0, raged:false,
+    hideT:2.5, hiding:false, splitAt:0.7, trailT:0, wartT:2, ringT:2,
+    shield:0, shieldMax:0, shieldTimer:0, bubble:null, talkT:4,
+    spin:0, spinA:0, laserT:0, ringCharge:0,
+  };
+  if (def.ability === "shield"){ boss.shieldMax = Math.round(per*0.3); boss.shield = boss.shieldMax; boss.shieldTimer = 9; }
+  G.lastBossDef = def;
+  G.shake = 18;
+  spawnBurst(boss.x, boss.y, "hsl("+def.hue+",85%,65%)", 60, 400);
+  showBanner((high ? "⚠ 高危 BOSS " : "⚠ BOSS ")+(sev+1)+"/10：" + def.name, def.tag + "　·　"+def.phaseMax+" 条血条" + (high ? "　·　⚠ 高危病原体" : "") + "　·　击败它才能过关（TAB 查看图鉴）", 3.2);
+  if (high){ addFlash(HIGH_BOSS[def.key].col, 0.18, 0.6); addShock(boss.x, boss.y, 620, HIGH_BOSS[def.key].col, 0.8, 10); G.shake = 26; }
+  toast("第 "+G.stage+" 关 · BOSS：" + def.name + "（"+def.phaseMax+" 条血条）");
+  sfxBossSpawn();
+}
+
+function damageBoss(dmg){
+  const b = boss;
+  if (!b || b.invuln > 0) return;
+  if (b.weakT > 0) dmg *= 1.5;
+  let crit = false;
+  if (up.crit > 0 && Math.random() < up.crit){ dmg *= 2; crit = true; }
+  if (b.shield > 0){
+    b.shield -= dmg;
+    b.flash = 0.08;
+    if (b.shield <= 0){
+      b.shield = 0; b.shieldTimer = 9;
+      spawnBurst(b.x, b.y, "#ffffff", 30, 340);
+      toast("抗原护盾被击碎！");
+    }
+    return;
+  }
+  b.hp -= dmg;
+  b.flash = 0.1;
+  if (!b.dmgT || G.time - b.dmgT > 0.12){
+    b.dmgT = G.time;
+    addFloater(b.x + rand(-30,30), b.y - b.r - 8, (crit?"暴击 ":"") + Math.round(dmg), crit?"#ffffff":"#ffe9a8");
+  }
+  if (Math.random() < 0.6){
+    for(let i=0;i<2;i++) particles.push({ x:b.x+rand(-b.r,b.r), y:b.y+rand(-b.r,b.r),
+      vx:rand(-220,220), vy:rand(-220,220), life:0.2, maxLife:0.2, color:"#fff3c4", size:rand(1.2,2.6) });
+  }
+  if (b.hp <= 0){
+    b.hp = 0;
+    if (b.phase < b.phaseMax) advanceBossPhase(b);
+    else killBoss();
+  }
+}
+
+// 当前血条打空 → 换下一条血条（满血、变色、进入下一阶段）
+function advanceBossPhase(b){
+  b.phase++;
+  b.hp = b.maxHp;
+  b.invuln = 1.1;
+  b.phaseFlash = 1.2;
+  G.shake = 16;
+  if (b.def.ability === "shield"){
+    b.shield = b.shieldMax; b.shieldTimer = 9;
+  }
+  if (b.def.ability === "hide" || b.def.ability === "latent"){
+    b.hiding = false; b.invuln = 1.1;
+    b.hideT = 3.2;
+  }
+  if (b.def.ability === "warts") b.wartT = 1.6;
+  spawnBurst(b.x, b.y, "hsl("+b.def.hue+",90%,70%)", 50, 420);
+  spawnBurst(b.x, b.y, "#ffffff", 26, 300);
+  addFlash("hsl("+b.def.hue+",90%,65%)", 0.12, 0.3);
+  addShock(b.x, b.y, 480, "hsl("+b.def.hue+",90%,70%)", 0.6, 8);
+
+  let sub = "新血条刷新：速度与攻势提升！";
+  if (b.def.ability === "hiv"){
+    if (b.phase === 2){
+      G.suppressT = 2.5;
+      b.speed *= 1.12;
+      for(let i=0;i<3;i++) spawnMinion(b, 2.6, 2);
+      sub = "免疫抑制：副武器失灵 2.5 秒，并召唤被感染细胞！";
+    } else if (b.phase === 3){
+      b.speed *= 1.3;
+      for(let i=0;i<20;i++) bossShoot(b, i/20*TAU, 260, 10, "#b28cff");
+      sub = "病毒爆发：最终形态，拦住它！";
+    }
+  } else if (b.def.ability === "spiral"){
+    b.speed *= 1.12;
+    for(let i=0;i<12+b.phase*4;i++) bossShoot(b, i/(12+b.phase*4)*TAU, 260, 9, "#ff8a7a");
+    sub = b.phase === 2 ? "毒雾扩散：弹幕更密了！" : "三期爆发：全场毒雾！";
+  } else {
+    b.speed *= 1.15;
+    for(let i=0;i<16;i++) bossShoot(b, i/16*TAU + b.t, 230, 8, "hsl("+b.def.hue+",90%,68%)");
+  }
+  showBanner(b.def.name + " · 血条 " + b.phase + "/" + b.phaseMax, sub, 2.1);
+  toast("第 " + b.phase + " 条血条！");
+}
+
+function killBoss(){
+  const b = boss;
+  G.kills++;
+  spawnBurst(b.x, b.y, "hsl("+b.def.hue+",90%,70%)", 110, 540);
+  spawnBurst(b.x, b.y, "#ffd36e", 70, 400);
+  addFlash("#ffffff", 0.4, 0.55);
+  addShock(b.x, b.y, 900, "#ffd36e", 0.85, 12);
+  addShock(b.x, b.y, 620, "#ff7ad9", 0.65, 8);
+  for(let i=0;i<8;i++) floatBubble(b.x+rand(-130,130), b.y+rand(-110,110), DEATH_LINES[(Math.random()*DEATH_LINES.length)|0]);
+  G.shake = 30;
+  boss = null;
+  G.bossKilled = true;
+  G.forceClear = true;
+  toast("BOSS 消灭！");
+  sfxBossDie();
+}
+
+function bossShoot(b, ang, sp, dmg, col, r){
+  ebullets.push({
+    x: b.x + Math.cos(ang)*b.r*0.7, y: b.y + Math.sin(ang)*b.r*0.7,
+    vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp,
+    r: r || 9, dmg: dmg * (1 + bossIndexForStage(G.stage)*0.06) * (b.high ? 1.08 : 1), life:3.2, col,
+  });
+}
+
+/* ================= BOSS 能力更新 ================= */
+function updateBoss(dt){
+  const b = boss;
+  if (!b) return;
+  b.t += dt;
+  if (b.flash > 0) b.flash -= dt;
+  if (b.invuln > 0) b.invuln -= dt;
+  if (b.slowT > 0) b.slowT -= dt;
+  if (b.weakT > 0) b.weakT -= dt;
+  if (b.phaseFlash > 0) b.phaseFlash -= dt;
+
+  // 狂暴只在最后一条血条触发
+  if (!b.raged && b.phase === b.phaseMax && b.hp/b.maxHp < 0.3){
+    b.raged = true;
+    b.speed *= 1.22;
+    G.shake = Math.max(G.shake, 10);
+    showBanner("⚠ BOSS 狂 暴", b.def.name + " 进入狂暴：速度与攻势提升", 1.7);
+  }
+
+  const ang = Math.atan2(player.y-b.y, player.x-b.x);
+  let spd = b.speed * (b.slowT > 0 ? 0.5 : 1);
+  if (b.ringCharge > 0){ b.ringCharge -= dt; spd *= 0.08; }
+
+  // 无限地图追击
+  if (b.leashCd > 0) b.leashCd -= dt;
+  if (b.leashCd <= 0 && dist2(b.x,b.y,player.x,player.y) > BOSS_LEASH*BOSS_LEASH){
+    spawnBurst(b.x, b.y, "hsl("+b.def.hue+",85%,60%)", 26, 340);
+    const la = rand(0,TAU), ld = rand(380,520);
+    b.x = player.x + Math.cos(la)*ld;
+    b.y = player.y + Math.sin(la)*ld;
+    b.dashT = 0;
+    b.leashCd = 4;
+    b.invuln = Math.max(b.invuln, 0.35);
+    spawnBurst(b.x, b.y, "hsl("+b.def.hue+",85%,65%)", 36, 400);
+    toast("BOSS 追了上来！");
+  }
+
+  if (b.dashT > 0){
+    b.dashT -= dt;
+    b.x += Math.cos(b.dashA)*b.dashSpd*dt;
+    b.y += Math.sin(b.dashA)*b.dashSpd*dt;
+  } else {
+    let moveA = ang;
+    if (b.def.ability === "spiral"){ b.spin += dt*2.2; moveA = ang + Math.sin(b.spin)*0.75; }
+    b.x += Math.cos(moveA)*spd*dt;
+    b.y += Math.sin(moveA)*spd*dt;
+  }
+
+  const rdt = (b.raged ? dt*1.35 : dt) * (b.phase >= 2 ? 1.12 : 1);
+  b.abilT -= rdt;
+  b.talkT -= dt;
+  if (b.talkT <= 0){ b.talkT = rand(5,8); tryBossTaunt(); }
+  if (b.bubble){ b.bubble.life -= dt; if (b.bubble.life <= 0) b.bubble = null; }
+
+  switch(b.def.ability){
+    case "trail": {
+      b.trailT -= rdt;
+      if (b.trailT <= 0){
+        b.trailT = 0.16;
+        hazards.push({ x:b.x, y:b.y, r:24, life:2, maxLife:2, dmg:4, tick:0 });
+      }
+      b.dashCd -= rdt;
+      if (b.dashCd <= 0){ b.dashCd = 3.2; b.dashT = 0.42; b.dashA = ang; b.dashSpd = 680; }
+      break;
+    }
+    case "split": {
+      if (b.splitAt > 0 && b.hp/b.maxHp < b.splitAt){
+        b.splitAt -= 0.15;
+        for(let i=0;i<3;i++) spawnMinion(b, 0.8, 1);
+        b.invuln = 0.3;
+        spawnBurst(b.x, b.y, "hsl(186,85%,65%)", 26, 320);
+      }
+      if (b.abilT <= 0){
+        b.abilT = 1.7;
+        for(let i=-2;i<=2;i++) bossShoot(b, ang + i*0.14, 330, 7, "#9be8ff", 7);
+      }
+      break;
+    }
+    case "warts": {
+      b.wartT -= rdt;
+      if (b.wartT <= 0){
+        b.wartT = 3.2;
+        const a = rand(0,TAU), d = rand(90,200);
+        const wx = clamp(b.x+Math.cos(a)*d, player.x-600, player.x+600);
+        const wy = clamp(b.y+Math.sin(a)*d, player.y-600, player.y+600);
+        warts.push({ x:wx, y:wy, r:17, hp: Math.round(60 + estimateDps()*0.55), maxHp: Math.round(60+estimateDps()*0.55), t: rand(0.6,1.2), hue:340 });
+      }
+      if (b.abilT <= 0){
+        b.abilT = 2.0;
+        for(let i=0;i<10;i++) bossShoot(b, i/10*TAU + b.t*0.4, 190, 8, "#ff9ad5");
+      }
+      break;
+    }
+    case "hide": {
+      b.hideT -= dt;
+      if (b.hideT <= 0){
+        if (!b.hiding){
+          b.hiding = true; b.invuln = 2.0; b.hideT = 2.3;
+          spawnBurst(b.x, b.y, "#b28cff", 26, 300);
+        } else {
+          b.hiding = false; b.invuln = 0; b.hideT = 4.4;
+          for(let i=0;i<4;i++) spawnMinion(b, 0.9, 1);
+          for(let i=0;i<14;i++) bossShoot(b, i/14*TAU, 260, 8, "#b28cff");
+        }
+      }
+      if (!b.hiding && b.abilT <= 0){
+        b.abilT = 2.4;
+        for(let i=-2;i<=2;i++) bossShoot(b, ang + i*0.18, 300, 8, "#b28cff", 8);
+      }
+      break;
+    }
+    case "pairs": {
+      if (b.abilT <= 0){
+        b.abilT = 1.2;
+        const a2 = ang + rand(-0.08,0.08);
+        for(let i=0;i<4;i++){
+          const off = (i-1)*0.16;
+          bossShoot(b, a2+off, 420, 8, "#e8ff8a", 8);
+          bossShoot(b, a2+off, 420, 8, "#e8ff8a", 8);
+        }
+      }
+      b.dashCd -= rdt;
+      if (b.dashCd <= 0){ b.dashCd = 4.5; b.dashT = 0.35; b.dashA = ang; b.dashSpd = 620; }
+      break;
+    }
+    case "latent": {
+      b.ringT -= dt;
+      if (b.ringT <= 0){
+        b.ringT = (b.hp/b.maxHp < 0.4) ? 1.9 : 2.8;
+        rings.push({ x:b.x, y:b.y, r:26, maxR:560, speed:320, dmg:10, hit:false, delay:0.95 });
+        b.ringCharge = 0.95;
+        for(let i=0;i<8;i++) bossShoot(b, i/8*TAU + b.t, 210, 8, "#ff7ad9");
+        G.shake = Math.max(G.shake, 4);
+      }
+      b.hideT -= dt;
+      if (b.hideT <= 0){
+        if (!b.hiding){
+          b.hiding = true; b.invuln = 1.5; b.hideT = 1.8;
+        } else {
+          b.hiding = false; b.invuln = 0; b.hideT = 3.4;
+          for(let i=0;i<3;i++){
+            const a = rand(0,TAU), d = rand(80,190);
+            hazards.push({ x:player.x+Math.cos(a)*d, y:player.y+Math.sin(a)*d, r:34, life:4.5, maxLife:4.5, dmg:5, tick:0 });
+          }
+        }
+      }
+      break;
+    }
+    case "spiral": {
+      b.trailT -= dt;
+      if (b.trailT <= 0){
+        b.trailT = 0.2;
+        hazards.push({ x:b.x, y:b.y, r:30, life:3.2, maxLife:3.2, dmg:5, tick:0 });
+      }
+      if (b.abilT <= 0){
+        b.abilT = 1.4/ (b.phase===3?1.5:1);
+        for(let i=0;i<4+b.phase*2;i++) bossShoot(b, ang + rand(-0.5,0.5), 300, 8, "#ff8a7a", 8);
+      }
+      break;
+    }
+    case "shield": {
+      b.healAcc += dt;
+      if (b.healAcc >= 1){ b.healAcc = 0; b.hp = Math.min(b.maxHp, b.hp + b.maxHp*0.008); }
+      if (b.shieldMax > 0 && b.shield <= 0){
+        b.shieldTimer -= dt;
+        if (b.shieldTimer <= 0){ b.shield = b.shieldMax; spawnBurst(b.x,b.y,"#ffffff",22,300); }
+      }
+      if (b.abilT <= 0){
+        b.abilT = 2.8;
+        for(let i=-2;i<=2;i++) bossShoot(b, ang + i*0.28, 200, 10, "#ffcf8a", 11);
+      }
+      break;
+    }
+    case "lesion": {
+      b.wartT -= rdt;
+      if (b.wartT <= 0){
+        b.wartT = 3.4;
+        hazards.push({ x:player.x + rand(-120,120), y:player.y + rand(-120,120),
+          r:58, life:6, maxLife:6, dmg:4, tick:0 });
+        G.shake = Math.max(G.shake, 4);
+      }
+      b.spinA += dt*3.0;
+      b.spiralT = (b.spiralT || 0) - dt;
+      if (b.spiralT <= 0){
+        b.spiralT = b.hp/b.maxHp < 0.5 ? 0.1 : 0.14;
+        bossShoot(b, b.spinA, 210, 7, "#ff7ad9", 8);
+        bossShoot(b, b.spinA+TAU/3, 210, 7, "#ff7ad9", 8);
+        bossShoot(b, b.spinA+TAU*2/3, 210, 7, "#ff7ad9", 8);
+      }
+      b.dashCd -= rdt;
+      if (b.dashCd <= 0){ b.dashCd = 4.2; b.dashT = 0.35; b.dashA = ang; b.dashSpd = 650; }
+      break;
+    }
+    case "hiv": {
+      // 三阶段：P1 追击 → P2 免疫抑制+螺旋 → P3 病毒爆发
+      if (b.phase === 1){
+        if (b.abilT <= 0){ b.abilT = 1.7; for(let i=-2;i<=2;i++) bossShoot(b, ang+i*0.12, 330, 9, "#ff7ad9"); }
+      } else if (b.phase === 2){
+        b.spinA += dt*2.6;
+        b.spiralT = (b.spiralT || 0) - dt;
+        if (b.spiralT <= 0){ b.spiralT = 0.10; for(let k=0;k<3;k++) bossShoot(b, b.spinA+k*TAU/3, 220, 7, "#b28cff", 8); }
+        if (b.abilT <= 0){ b.abilT = 2.2; for(let i=-2;i<=2;i++) bossShoot(b, ang+i*0.14, 340, 9, "#ff7ad9"); }
+      } else {
+        b.spinA += dt*3.2;
+        b.spiralT = (b.spiralT || 0) - dt;
+        if (b.spiralT <= 0){ b.spiralT = 0.08; for(let k=0;k<4;k++) bossShoot(b, b.spinA+k*TAU/4, 230, 7, "#ff7ad9", 8); }
+        b.ringT -= dt;
+        if (b.ringT <= 0){ b.ringT = 2.0; rings.push({ x:b.x, y:b.y, r:24, maxR:640, speed:360, dmg:12, hit:false, delay:0.85 }); b.ringCharge = 0.85; }
+        if (b.abilT <= 0){ b.abilT = 1.6; for(let i=-3;i<=3;i++) bossShoot(b, ang+i*0.14, 360, 10, "#b28cff"); }
+      }
+      break;
+    }
+  }
+
+  // 第二条血条起追加弹幕（除梅毒/艾滋的专属阶段）
+  if (b.phase >= 2 && b.def.ability !== "spiral" && b.def.ability !== "hiv"){
+    b.p2T = (b.p2T || 2.5) - dt;
+    if (b.p2T <= 0){
+      b.p2T = 3.4;
+      const n = 12 + bossIndexForStage(G.stage);
+      for(let i=0;i<n;i++) bossShoot(b, i/n*TAU + b.t*0.6, 210, 7, "hsl("+b.def.hue+",90%,65%)");
+    }
+  }
+
+  // 后期 BOSS 会持续召唤援军
+  b.minionT = (b.minionT || 5) - dt;
+  if (b.minionT <= 0){
+    const sev = bossIndexForStage(G.stage);
+    b.minionT = Math.max(2.2, 5.5 - sev*0.32);
+    if (sev >= 3) spawnMinion(b, 0.8 + sev*0.1, sev >= 7 ? 2 : 1);
+  }
+
+  if (dist2(b.x,b.y,player.x,player.y) < (b.r+player.r)*(b.r+player.r)){
+    hurtPlayer(10 + bossIndexForStage(G.stage)*1.4 + (b.phase===3?6:0));
+  }
+}
+
+/* ================= 疣体炮台 ================= */
+function updateWarts(dt){
+  for(let i=warts.length-1;i>=0;i--){
+    const w = warts[i];
+    w.t -= dt;
+    if (w.t <= 0){
+      w.t = 1.8;
+      const a = Math.atan2(player.y-w.y, player.x-w.x);
+      ebullets.push({ x:w.x, y:w.y, vx:Math.cos(a)*260, vy:Math.sin(a)*260, r:7, dmg:7, life:3.2, col:"#ff9ad5" });
+    }
+    if (dist2(w.x,w.y,player.x,player.y) > 1700*1700){ warts.splice(i,1); }
+  }
+}
+
+/* ================= 副武器（6 槽、不升级、可丢弃） ================= */
+function updateSec(dt){
+  orbs.length = 0;
+  G.laserEnd = null;
+  if (G.suppressT > 0) return;
+  if (hasSec("orb")){
+    for(let k=0;k<3;k++){
+      const a = G.time*2.6 + k*TAU/3;
+      orbs.push({ x:player.x + Math.cos(a)*95, y:player.y + Math.sin(a)*95 });
+    }
+  }
+  if (hasSec("heal")) player.hp = Math.min(player.maxHp, player.hp + 0.6*dt);
+  if (hasSec("laser")){
+    const a = aimAngle();
+    const ex = player.x + Math.cos(a)*680;
+    const ey = player.y + Math.sin(a)*680;
+    G.laserEnd = { x:ex, y:ey };
+    G.laserT -= dt;
+    if (G.laserT <= 0){
+      G.laserT = 0.12;
+      const dmg = 12*up.dmgMul;
+      for(const s of sperm) if (distToSeg(s.x,s.y,player.x,player.y,ex,ey) < 26+s.r) damageEnemy(s, dmg, 0, 0);
+      for(const w of warts) if (distToSeg(w.x,w.y,player.x,player.y,ex,ey) < 26+w.r) damageWart(w, dmg);
+      if (boss && distToSeg(boss.x,boss.y,player.x,player.y,ex,ey) < 26+boss.r) damageBoss(dmg);
+    }
+  }
+  if (hasSec("acid")){
+    G.acidT -= dt;
+    if (G.acidT <= 0){
+      G.acidT = 0.4;
+      for(const s of sperm){
+        if (dist2(s.x,s.y,player.x,player.y) < 120*120) damageEnemy(s, 12*up.dmgMul, 0, 0);
+      }
+      for(const w of warts) if (dist2(w.x,w.y,player.x,player.y) < 120*120) damageWart(w, 12*up.dmgMul);
+      if (boss && dist2(boss.x,boss.y,player.x,player.y) < (120+boss.r)*(120+boss.r)) damageBoss(12*up.dmgMul);
+    }
+  }
+  for(let i=0;i<G.sec.length;i++){
+    const id = G.sec[i];
+    if (!id || id === "orb" || id === "heal" || id === "laser" || id === "acid" || id === "thorn") continue;
+    G.secT[id] = (G.secT[id] || 0) - dt;
+    if (G.secT[id] > 0) continue;
+    switch(id){
+      case "pulse":
+        G.secT[id] = 2.6;
+        pulses.push({ x:player.x, y:player.y, r:16, maxR:300, dmg:50*up.dmgMul, hit:new Set(), hitBoss:false, col:"#7af0ff" });
+        addShock(player.x, player.y, 300, "#7af0ff", 0.34, 4);
+        break;
+      case "turret": {
+        G.secT[id] = 0.45;
+        const t = nearestEnemy(player.x, player.y);
+        if (t){
+          const a = Math.atan2(t.y-player.y, t.x-player.x);
+          bullets.push({ x:player.x+Math.cos(a)*40, y:player.y+Math.sin(a)*40,
+            vx:Math.cos(a)*850, vy:Math.sin(a)*850, dmg:12*up.dmgMul, r:4, life:0.8,
+            kind:"bolt", col:"#9be8ff", target:t, homing:2.4, pierce:0, hitSet:new Set() });
+        }
+        break;
+      }
+      case "seeker": {
+        G.secT[id] = 2.2;
+        const base = aimAngle();
+        for(let k=0;k<2;k++){
+          const a = base + rand(-0.22,0.22);
+          bullets.push({ x:player.x, y:player.y, vx:Math.cos(a)*380, vy:Math.sin(a)*380,
+            dmg:20*up.dmgMul, r:4, life:2, kind:"seeker", col:"#ff9ad5",
+            target:aimTarget(), homing:4.2, pierce:0, hitSet:new Set() });
+        }
+        break;
+      }
+      case "hole": {
+        G.secT[id] = 6;
+        const m = mouseWorld();
+        let dx = m.x-player.x, dy = m.y-player.y;
+        const d = Math.hypot(dx,dy) || 1;
+        const k = Math.min(1, 520/d);
+        holes.push({ x:player.x+dx*k, y:player.y+dy*k, r:10, maxR:120, life:2.5, maxLife:2.5, tick:0, dmg:10*up.dmgMul });
+        break;
+      }
+      case "mine":
+        G.secT[id] = 2.2;
+        mines.push({ x:player.x, y:player.y, life:10, arm:0.3, trig:34, boomR:90, dmg:55*up.dmgMul });
+        break;
+      case "zap":
+        G.secT[id] = 2.6;
+        chainLightning(4, 26*up.dmgMul);
+        break;
+      case "nova":
+        G.secT[id] = 4;
+        pulses.push({ x:player.x, y:player.y, r:12, maxR:300, dmg:35*up.dmgMul, hit:new Set(), hitBoss:false, col:"#9be8ff", slow:2.5 });
+        addShock(player.x, player.y, 320, "#9be8ff", 0.5, 5);
+        spawnBurst(player.x, player.y, "#d9fbff", 12, 240);
+        break;
+    }
+  }
+}
+
+/* ================= 敌人更新（多种精子行为） ================= */
+function onSpermDeath(s){
+  G.kills++;
+  gainXp(s.elite ? 4 : 1);
+  spawnBurst(s.x, s.y, "hsl("+s.hue+",90%,70%)", s.elite?34:16, 250);
+  addFloater(s.x, s.y-20, "+"+(s.elite?4:1), "#ffd36e");
+  if (Math.random() < 0.2) floatBubble(s.x, s.y-s.r-16, DEATH_LINES[(Math.random()*DEATH_LINES.length)|0]);
+  if (s.kind === "splitter"){
+    for(let k=0;k<2;k++){
+      spawnSperm({ x:s.x+rand(-16,16), y:s.y+rand(-16,16), kind:"swift", hpMul:0.35, speed:130, hue:s.hue });
+    }
+  } else if (s.kind === "bomber"){
+    explode(s.x, s.y, 90, 24*up.dmgMul, "#ff7a5a");
+    if (dist2(s.x,s.y,player.x,player.y) < 100*100) hurtPlayer(8);
+  } else if (s.kind === "toxic"){
+    hazards.push({ x:s.x, y:s.y, r:40, life:3, maxLife:3, dmg:4, tick:0 });
+  }
+  sfxKill();
+}
+
+function updateEnemies(dt){
+  const thorn = hasSec("thorn") && G.suppressT <= 0;
+  for(let i=sperm.length-1;i>=0;i--){
+    const s = sperm[i];
+    s.wob += dt*6;
+    if (s.hitCd > 0) s.hitCd -= dt;
+    if (s.orbCd > 0) s.orbCd -= dt;
+    if (s.thornCd > 0) s.thornCd -= dt;
+    if (s.slowT > 0) s.slowT -= dt;
+    if (s.weakT > 0) s.weakT -= dt;
+    s.talkCd -= dt;
+    if (s.bubble){ s.bubble.life -= dt; if(s.bubble.life <= 0) s.bubble = null; }
+
+    const a = Math.atan2(player.y-s.y, player.x-s.x);
+    let va = a + Math.sin(s.wob)*0.2;
+    if (s.kind === "zigzag") va = a + Math.sin(s.wob*1.5)*1.0;
+    const spd = s.speed * (s.slowT > 0 ? (s.weakT > 0 ? 0.25 : 0.45) : 1);
+
+    if (s.kind === "dasher"){
+      s.dashCd -= dt;
+      if (s.dashT > 0){
+        s.dashT -= dt;
+        s.vx += Math.cos(s.dashA)*spd*5*dt;
+        s.vy += Math.sin(s.dashA)*spd*5*dt;
+      } else if (s.dashCd <= 0){
+        s.dashCd = rand(2.4,4);
+        s.dashT = 0.28;
+        s.dashA = a;
+      }
+    }
+
+    s.vx += (Math.cos(va)*spd - s.vx)*3*dt;
+    s.vy += (Math.sin(va)*spd - s.vy)*3*dt;
+
+    for(const o of sperm){
+      if (o === s) continue;
+      const d2 = dist2(s.x,s.y,o.x,o.y);
+      const minD = (s.r+o.r)*1.35;
+      if (d2 < minD*minD && d2 > 0.01){
+        const d = Math.sqrt(d2), push = (minD-d)*2*dt;
+        s.vx += (s.x-o.x)/d*push*55; s.vy += (s.y-o.y)/d*push*55;
+      }
+    }
+    s.x += s.vx*dt; s.y += s.vy*dt;
+
+    if (s.talkCd <= 0 && dist2(s.x,s.y,player.x,player.y) < 480*480){
+      s.talkCd = rand(3,9);
+      if (Math.random() < 0.5) tryBubble(s, CHASE_LINES[(Math.random()*CHASE_LINES.length)|0]);
+    }
+
+    if (orbs.length && s.orbCd <= 0){
+      for(const o of orbs){
+        if (dist2(s.x,s.y,o.x,o.y) < (s.r+14)*(s.r+14)){
+          damageEnemy(s, 18*up.dmgMul, s.vx, s.vy);
+          s.orbCd = 0.32;
+          spawnBurst(o.x, o.y, "#ffd36e", 5, 140);
+          break;
+        }
+      }
+    }
+    if (thorn && s.thornCd <= 0 && dist2(s.x,s.y,player.x,player.y) < (62+s.r)*(62+s.r)){
+      damageEnemy(s, 16*up.dmgMul, s.x-player.x, s.y-player.y);
+      s.thornCd = 0.35;
+    }
+
+    const cr = player.r + s.r;
+    if (dist2(s.x,s.y,player.x,player.y) < cr*cr && s.hitCd <= 0){
+      s.hitCd = 0.65;
+      hurtPlayer(s.elite ? 10 : 6);
+      const d = Math.sqrt(dist2(s.x,s.y,player.x,player.y))||1;
+      s.vx += (s.x-player.x)/d*320; s.vy += (s.y-player.y)/d*320;
+    }
+
+    if (dist2(s.x,s.y,player.x,player.y) > 1700*1700){ sperm.splice(i,1); continue; }
+
+    if (s.hp <= 0){
+      onSpermDeath(s);
+      sperm.splice(i,1);
+    }
+  }
+}
+
+/* ================= 子弹 ================= */
+function updateBullets(dt){
+  for(let i=bullets.length-1;i>=0;i--){
+    const b = bullets[i];
+    b.life -= dt;
+    if (b.homing && b.target && (b.target === boss || sperm.indexOf(b.target) >= 0 || warts.indexOf(b.target) >= 0)){
+      const ta = Math.atan2(b.target.y-b.y, b.target.x-b.x);
+      const ca = Math.atan2(b.vy,b.vx);
+      let da = ta-ca; while(da>Math.PI)da-=TAU; while(da<-Math.PI)da+=TAU;
+      const na = ca + clamp(da, -b.homing*dt, b.homing*dt);
+      const sp = Math.hypot(b.vx,b.vy);
+      b.vx = Math.cos(na)*sp; b.vy = Math.sin(na)*sp;
+    }
+    b.x += b.vx*dt; b.y += b.vy*dt;
+
+    if (b.life <= 0){
+      if (b.kind === "grenade") explode(b.x, b.y, b.explodeR, b.dmg, "#ffb347");
+      bullets.splice(i,1);
+      continue;
+    }
+
+    let dead = false;
+    for(const s of sperm){
+      if (b.hitSet.has(s)) continue;
+      const rr = s.r + b.r + 2;
+      if (dist2(s.x,s.y,b.x,b.y) < rr*rr){
+        if (b.kind === "grenade"){ explode(b.x, b.y, b.explodeR, b.dmg, "#ffb347"); dead = true; break; }
+        damageEnemy(s, b.dmg, b.vx, b.vy);
+        if (b.slow) s.slowT = Math.max(s.slowT, b.slow);
+        spawnBurst(b.x, b.y, b.col, 5, 150);
+        if (b.pierce > 0){ b.pierce--; b.hitSet.add(s); } else { dead = true; break; }
+      }
+    }
+    if (!dead){
+      for(const w of warts){
+        if (b.hitSet.has(w)) continue;
+        const rr = w.r + b.r + 2;
+        if (dist2(w.x,w.y,b.x,b.y) < rr*rr){
+          if (b.kind === "grenade"){ explode(b.x, b.y, b.explodeR, b.dmg, "#ffb347"); dead = true; break; }
+          damageWart(w, b.dmg);
+          spawnBurst(b.x, b.y, b.col, 5, 150);
+          if (b.pierce > 0){ b.pierce--; b.hitSet.add(w); } else { dead = true; break; }
+        }
+      }
+    }
+    if (!dead && boss && !b.hitSet.has(boss)){
+      const rr = boss.r + b.r + 2;
+      if (dist2(boss.x,boss.y,b.x,b.y) < rr*rr){
+        if (b.kind === "grenade"){ explode(b.x, b.y, b.explodeR, b.dmg, "#ffb347"); }
+        else {
+          damageBoss(b.dmg);
+          if (b.slow && boss) boss.slowT = Math.max(boss.slowT, b.slow*0.6);
+          spawnBurst(b.x, b.y, b.col, 5, 150);
+        }
+        if (b.pierce > 0 && b.kind !== "grenade"){ b.pierce--; b.hitSet.add(boss); } else dead = true;
+      }
+    }
+    if (dead) bullets.splice(i,1);
+  }
+}
+
+/* ================= 冲击波 ================= */
+function updatePulses(dt){
+  for(let i=pulses.length-1;i>=0;i--){
+    const p = pulses[i];
+    p.r += (p.ult ? 900 : 420)*dt;
+    for(const s of sperm){
+      if (p.hit.has(s)) continue;
+      const d = Math.sqrt(dist2(s.x,s.y,p.x,p.y)) || 1;
+      if (Math.abs(d - p.r) < 34 + s.r){
+        p.hit.add(s);
+        damageEnemy(s, p.dmg, (s.x-p.x)/d, (s.y-p.y)/d);
+        if (p.slow) s.slowT = Math.max(s.slowT, p.slow);
+        const kb = p.ult ? 480 : 240;
+        s.vx += (s.x-p.x)/d*kb; s.vy += (s.y-p.y)/d*kb;
+      }
+    }
+    for(const w of warts){
+      if (p.hit.has(w)) continue;
+      const d = Math.sqrt(dist2(w.x,w.y,p.x,p.y)) || 1;
+      if (Math.abs(d - p.r) < 34 + w.r){ p.hit.add(w); damageWart(w, p.dmg); }
+    }
+    if (boss && !p.hitBoss){
+      const d = Math.sqrt(dist2(boss.x,boss.y,p.x,p.y)) || 1;
+      if (Math.abs(d - p.r) < 34 + boss.r){
+        p.hitBoss = true;
+        damageBoss(p.dmg);
+        if (p.slow) boss.slowT = Math.max(boss.slowT, p.slow);
+      }
+    }
+    if (p.r > p.maxR) pulses.splice(i,1);
+  }
+}
+
+/* ================= 杂项 ================= */
+function updateMisc(dt){
+  // 敌方弹幕
+  for(let i=ebullets.length-1;i>=0;i--){
+    const e = ebullets[i];
+    e.life -= dt;
+    e.x += e.vx*dt; e.y += e.vy*dt;
+    if (player.iT <= 0 && dist2(e.x,e.y,player.x,player.y) < (e.r+player.r)*(e.r+player.r)){
+      hurtPlayer(e.dmg);
+      ebullets.splice(i,1);
+      continue;
+    }
+    if (e.life <= 0 || dist2(e.x,e.y,player.x,player.y) > 2200*2200) ebullets.splice(i,1);
+  }
+  // 毒雾
+  for(let i=hazards.length-1;i>=0;i--){
+    const h = hazards[i];
+    h.life -= dt; h.tick -= dt;
+    if (h.tick <= 0){
+      h.tick = h.friendly ? 0.35 : 0.5;
+      if (h.friendly){
+        for(const s of sperm) if (dist2(s.x,s.y,h.x,h.y) < (h.r+s.r)*(h.r+s.r)) damageEnemy(s, h.dmgEnemy || 8, 0, 0);
+        for(const w of warts) if (dist2(w.x,w.y,h.x,h.y) < (h.r+w.r)*(h.r+w.r)) damageWart(w, h.dmgEnemy || 8);
+        if (boss && dist2(boss.x,boss.y,h.x,h.y) < (h.r+boss.r)*(h.r+boss.r)) damageBoss(h.dmgEnemy || 8);
+      } else if (dist2(h.x,h.y,player.x,player.y) < h.r*h.r) hurtPlayer(h.dmg);
+    }
+    if (h.life <= 0) hazards.splice(i,1);
+  }
+  // 冲击环
+  for(let i=rings.length-1;i>=0;i--){
+    const r = rings[i];
+    if (r.delay > 0){ r.delay -= dt; continue; }
+    r.r += r.speed*dt;
+    if (!r.hit && dist2(r.x,r.y,player.x,player.y) < r.r*r.r){ r.hit = true; hurtPlayer(r.dmg); }
+    if (r.r > r.maxR) rings.splice(i,1);
+  }
+  // 黑洞
+  for(let i=holes.length-1;i>=0;i--){
+    const h = holes[i];
+    h.life -= dt;
+    h.r = Math.min(h.maxR, h.r + 140*dt);
+    h.tick -= dt;
+    const now = h.tick <= 0;
+    if (now) h.tick = 0.4;
+    for(const s of sperm){
+      const d2 = dist2(s.x,s.y,h.x,h.y);
+      if (d2 < h.maxR*h.maxR){
+        const d = Math.sqrt(d2)||1;
+        s.vx += (h.x-s.x)/d*280*dt;
+        s.vy += (h.y-s.y)/d*280*dt;
+        if (now) damageEnemy(s, h.dmg, 0, 0);
+      }
+    }
+    if (h.life <= 0) holes.splice(i,1);
+  }
+  // 地雷
+  for(let i=mines.length-1;i>=0;i--){
+    const m = mines[i];
+    m.arm -= dt; m.life -= dt;
+    let boom = m.life <= 0;
+    if (!boom && m.arm <= 0){
+      for(const s of sperm){ if (dist2(s.x,s.y,m.x,m.y) < (m.trig+s.r)*(m.trig+s.r)){ boom = true; break; } }
+      if (!boom && boss && dist2(boss.x,boss.y,m.x,m.y) < (m.trig+boss.r)*(m.trig+boss.r)) boom = true;
+    }
+    if (boom){ explode(m.x, m.y, m.boomR, m.dmg, "#ffb347"); mines.splice(i,1); }
+  }
+  for(let i=booms.length-1;i>=0;i--){
+    const b = booms[i];
+    b.life -= dt;
+    b.r += (b.maxR-b.r)*8*dt;
+    if (b.life <= 0) booms.splice(i,1);
+  }
+  for(let i=arcs.length-1;i>=0;i--){ arcs[i].life -= dt; if (arcs[i].life <= 0) arcs.splice(i,1); }
+  for(let i=shocks.length-1;i>=0;i--){ shocks[i].life -= dt; if (shocks[i].life <= 0) shocks.splice(i,1); }
+  for(let i=flashes.length-1;i>=0;i--){ flashes[i].life -= dt; if (flashes[i].life <= 0) flashes.splice(i,1); }
+  for(let i=beams.length-1;i>=0;i--){ beams[i].life -= dt; if (beams[i].life <= 0) beams.splice(i,1); }
+  updateWarts(dt);
+}
+
+/* ================= 主更新 ================= */
+function update(dt){
+  G.time += dt;
+  if (G.ultCd > 0) G.ultCd -= dt;
+
+  if (G.suppressT > 0) G.suppressT -= dt;
+  if (player.iT > 0) player.iT -= dt;
+  G.shake = Math.max(0, G.shake - dt*40);
+  if (G.banner){ G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
+
+  if (isBossStage(G.stage)){
+    G.stageT += dt;
+  } else {
+    G.stageT -= dt;
+    if (G.stageT <= 0){ stageClear(); return; }
+  }
+
+  if (!G.surged && (isBossStage(G.stage) ? G.stageT > 7 : G.stageT < G.stageTime*0.5)){
+    G.surged = true;
+    let n = Math.min(52, 10 + Math.floor(G.stage*1.3));
+    if (isBossStage(G.stage)) n = Math.max(5, Math.floor(n*0.5));
+    for(let i=0;i<n;i++) spawnSperm({ elite:false });
+    toast(isBossStage(G.stage) ? "BOSS 召唤援军！" : "精子潮！压力上升");
+    G.shake = Math.max(G.shake, 4);
+  }
+  // 普通关末段第二波
+  if (!G.surged2 && !isBossStage(G.stage) && G.stageT < 7){
+    G.surged2 = true;
+    const n2 = Math.min(32, 7 + Math.floor(G.stage*0.8));
+    for(let i=0;i<n2;i++) spawnSperm({ elite:false });
+    toast("第二波精子潮！");
+    G.shake = Math.max(G.shake, 5);
+  }
+
+  let mx=0, my=0;
+  if(keys.KeyW||keys.ArrowUp) my-=1;
+  if(keys.KeyS||keys.ArrowDown) my+=1;
+  if(keys.KeyA||keys.ArrowLeft) mx-=1;
+  if(keys.KeyD||keys.ArrowRight) mx+=1;
+  if(mx||my){ const l=Math.hypot(mx,my); mx/=l; my/=l; player.faceX=mx; player.faceY=my; }
+  let speed = player.speed;
+  for(const h of hazards) if (dist2(h.x,h.y,player.x,player.y) < h.r*h.r){ speed *= 0.62; break; }
+
+  const wantSprint = (keys.ShiftLeft || keys.ShiftRight) && (mx || my) && !G.exhausted && G.stam > 0;
+  if (wantSprint){
+    speed *= G.sprintSpeed;
+    G.stam = Math.max(0, G.stam - G.sprintDrain*dt);
+    G.sprintFx = 0.35;
+    if (!G.sprintOn){ G.sprintOn = true; sfxSprint(); }
+    if (G.stam <= 0){
+      G.stam = 0; G.exhausted = true; G.sprintOn = false;
+      sfxTone(200, 0.2, "sawtooth", 0.09, 80);
+      toast("体力耗尽！需要喘口气");
+    }
+  } else {
+    G.sprintOn = false;
+    G.stam = Math.min(G.stamMax, G.stam + G.stamRegen*dt);
+    if (G.exhausted && G.stam >= G.stamMax*0.3 && !(keys.ShiftLeft || keys.ShiftRight)) G.exhausted = false;
+    G.sprintFx = Math.max(0, G.sprintFx - dt);
+  }
+  player.x += mx*speed*dt;
+  player.y += my*speed*dt;
+  // 眼睛跟随鼠标准星
+  const ma = aimAngle();
+  player.faceX = Math.cos(ma);
+  player.faceY = Math.sin(ma);
+
+  G.spawnTimer -= dt;
+  if (G.spawnTimer <= 0){ G.spawnTimer = spawnInterval(); if (sperm.length < 190) spawnSperm(); }
+
+  G.mainT -= dt;
+  if (G.mainT <= 0){
+    const m = MAIN[G.main];
+    G.mainT = Math.max(0.08, m.interval(G.level) * up.fireMul);
+    m.fire(G.level);
+    sfxShoot(G.main);
+  }
+
+  updateSec(dt);
+  updateBullets(dt);
+  updateEnemies(dt);
+  if (boss) updateBoss(dt);
+  updatePulses(dt);
+  updateMisc(dt);
+  updateZones(dt); updateStrikes(dt);
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.life-=dt;
+    p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=0.96; p.vy*=0.96;
+    if(p.life<=0) particles.splice(i,1);
+  }
+  for(let i=floaters.length-1;i>=0;i--){
+    const f=floaters[i]; f.life-=dt*0.8; f.y-=40*dt;
+    if(f.life<=0) floaters.splice(i,1);
+  }
+  for(let i=floatBubbles.length-1;i>=0;i--){
+    const b=floatBubbles[i]; b.life-=dt; b.y-=26*dt;
+    if(b.life<=0) floatBubbles.splice(i,1);
+  }
+
+  if (player.hp <= 0){
+    player.hp = 0;
+    if (G.challenge){ showChallengeResult(false); return; }
+    const def = boss ? boss.def : (isBossStage(G.stage) ? G.lastBossDef : null);
+    if (def) startVirusDeath(def);
+    else startFertilize();
+    return;
+  }
+
+  if (G.bossKilled){ stageClear(); }
+}
+
+/* ================= 受精结局 ================= */
+function startFertilize(){
+  G.state = "fert"; G.fertT = 0; G.killer = null; G.fertHit = false; G.fertGold = false;
+  G.fertKind = "normal"; G.fertHue = 330; G.fertElite = false; G.fertLabel = "普通精子";
+  let best=null, bd=Infinity;
+  for(const s of sperm){ const d=dist2(s.x,s.y,player.x,player.y); if(d<bd){bd=d;best=s;} }
+  if (!best){
+    const a = rand(0,TAU);
+    best = { kind:"normal", x:player.x+Math.cos(a)*(player.r+120), y:player.y+Math.sin(a)*(player.r+120),
+      r:14, hue:330, elite:false, speed:0, wob:0, vx:0, vy:0 };
+    sperm.push(best);
+  }
+  G.killer = best;
+  G.fertKind = best.kind || "normal";
+  G.fertHue = best.hue != null ? best.hue : 330;
+  G.fertElite = !!best.elite;
+  G.fertLabel = spermLabel(best);
+}
+function updateFert(dt){
+  G.fertT += dt;
+  const t = G.fertT;
+  const kind = G.fertKind || "normal";
+  const glow = "hsl("+G.fertHue+",90%,68%)";
+  G.shake = Math.max(0, G.shake - dt*30);
+  updatePulses(dt);
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i]; p.life -= dt;
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.98; p.vy *= 0.98;
+    if (p.life <= 0) particles.splice(i,1);
+  }
+  for(let i=shocks.length-1;i>=0;i--){ shocks[i].life -= dt; if (shocks[i].life <= 0) shocks.splice(i,1); }
+  for(let i=flashes.length-1;i>=0;i--){ flashes[i].life -= dt; if (flashes[i].life <= 0) flashes.splice(i,1); }
+
+  if (G.killer && !G.fertHit){
+    const k = G.killer;
+    let d = Math.hypot(player.x-k.x, player.y-k.y) || 1;
+    let dx = (player.x-k.x)/d, dy = (player.y-k.y)/d;
+    let sp = Math.min(680, 160 + t*420);
+    if (kind === "swift") sp *= 1.4;
+    if (kind === "brute") sp *= 0.65;
+    if (kind === "armored") sp *= 0.85;
+    if (kind === "dasher"){
+      const burst = Math.sin(t*16) > 0;
+      sp *= burst ? 1.9 : 0.7;
+      if (burst && Math.random() < 0.9){
+        particles.push({ x:k.x, y:k.y, vx:-dx*rand(120,260)+rand(-30,30), vy:-dy*rand(120,260)+rand(-30,30),
+          life:.3, maxLife:.3, color:"#ffb347", size:rand(2,4) });
+      }
+    }
+    if (kind === "zigzag"){
+      const lat = Math.sin(t*18) * 0.65;
+      const nx = dx*Math.cos(lat) - dy*Math.sin(lat);
+      const ny = dx*Math.sin(lat) + dy*Math.cos(lat);
+      dx = nx; dy = ny;
+    }
+    k.x += dx*sp*dt; k.y += dy*sp*dt;
+
+    const trailRate = kind==="swift" ? 0.9 : (kind==="toxic" ? 0.8 : 0.45);
+    if (Math.random() < trailRate){
+      particles.push({ x:k.x-dx*k.r, y:k.y-dy*k.r,
+        vx:-dx*rand(30,110)+rand(-40,40), vy:-dy*rand(30,110)+rand(-40,40),
+        life:.4, maxLife:.4, color: kind==="toxic" ? "#c0ff7a" : glow, size:rand(1.5,3.2) });
+    }
+    if (kind === "armored" && Math.random() < 0.35){
+      particles.push({ x:k.x+rand(-k.r,k.r), y:k.y+rand(-k.r,k.r),
+        vx:rand(-80,80), vy:rand(-80,80), life:.25, maxLife:.25, color:"#dfeaff", size:rand(1,2.4) });
+    }
+    if (kind === "splitter" && Math.random() < 0.3){
+      particles.push({ x:k.x+rand(-18,18), y:k.y+rand(-18,18),
+        vx:rand(-80,80), vy:rand(-80,80), life:.35, maxLife:.35, color:"#b28cff", size:rand(2,4) });
+    }
+    if (kind === "bomber" && Math.random() < 0.4){
+      particles.push({ x:k.x+rand(-12,12), y:k.y+rand(-12,12),
+        vx:rand(-60,60), vy:rand(-60,60), life:.3, maxLife:.3, color:"#ff8a3b", size:rand(1.5,3) });
+    }
+    if (kind === "brute") G.shake = Math.max(G.shake, 2.5);
+
+    d = Math.hypot(player.x-k.x, player.y-k.y) || 1;
+    if (d < player.r + k.r*0.9){
+      G.fertHit = true;
+      const bursts = {
+        normal:  ["#ff9ad5", 60, 380],
+        swift:   ["#7af0ff", 70, 520],
+        zigzag:  ["#7aff9a", 60, 440],
+        splitter:["#b28cff", 90, 520],
+        dasher:  ["#ffb347", 70, 500],
+        armored: ["#dfeaff", 80, 460],
+        brute:   ["#ff5f5f", 110, 560],
+        bomber:  ["#ff8a3b", 120, 580],
+        toxic:   ["#c0ff7a", 90, 480],
+      };
+      const bc = bursts[kind] || bursts.normal;
+      spawnBurst(player.x, player.y, bc[0], bc[1], bc[2]);
+      addShock(player.x, player.y, (kind==="brute"||kind==="bomber") ? 420 : 300, bc[0], 0.55, kind==="bomber"?10:6);
+      addFlash(bc[0], kind==="bomber" ? 0.2 : 0.12, 0.3);
+      if (kind === "splitter"){
+        spawnBurst(player.x-30, player.y+10, "#b28cff", 35, 380);
+        spawnBurst(player.x+30, player.y-10, "#b28cff", 35, 380);
+      }
+      if (kind === "armored"){
+        for(let i=0;i<12;i++){
+          const a = rand(0,TAU);
+          particles.push({ x:player.x+Math.cos(a)*20, y:player.y+Math.sin(a)*20,
+            vx:Math.cos(a)*rand(150,300), vy:Math.sin(a)*rand(150,300),
+            life:.5, maxLife:.5, color:"#cfdfff", size:rand(2,4) });
+        }
+      }
+      if (kind === "bomber"){
+        addShock(player.x, player.y, 520, "#ff7a3b", 0.7, 12);
+        G.shake = 32;
+      }
+      if (G.fertElite){
+        spawnBurst(player.x, player.y, "#ffd36e", 60, 480);
+        addShock(player.x, player.y, 360, "#ffd36e", 0.6, 6);
+      }
+      G.shake = Math.max(G.shake, kind==="brute" ? 34 : (kind==="bomber" ? 30 : 26));
+      floatBubble(player.x, player.y - 70, FERT_TAUNT[kind] || FERT_TAUNT.normal);
+    }
+  }
+
+  if (G.fertHit && !G.fertGold){
+    G.fertGold = true;
+    spawnBurst(player.x, player.y, "#ffe9a8", 110, 540);
+    pulses.push({ x:player.x, y:player.y, r:8, maxR:Math.max(W,H), dmg:0, hit:new Set(), hitBoss:false, ult:true, col:"#ffd36e" });
+    pulses.push({ x:player.x, y:player.y, r:8, maxR:Math.max(W,H)*0.7, dmg:0, hit:new Set(), hitBoss:false, ult:true, col:glow });
+  }
+  if (G.fertGold && Math.random()<0.6){
+    const a = rand(0,TAU), d = rand(120,320);
+    particles.push({ x:player.x+Math.cos(a)*d, y:player.y+Math.sin(a)*d,
+      vx:-Math.cos(a)*rand(60,140), vy:-Math.sin(a)*rand(60,140),
+      life:rand(.5,1.2), maxLife:1.2, color: Math.random()<0.5 ? "#ffe9a8" : glow, size:rand(2,4) });
+  }
+
+  if (t > 5.0){
+    G.state = "over";
+    const kindColor = "hsl("+G.fertHue+",90%,78%)";
+    const title = document.getElementById("overTitle");
+    title.textContent = "✦ 受 精 · 意 外 的 新 生 ✦";
+    title.style.fontSize = "40px";
+    document.getElementById("overStory").innerHTML =
+      "最终钻入卵子的，是一只 <b style=\"color:"+kindColor+"\">"+G.fertLabel+"</b>。<br>"
+      + (FERT_STORY[kind] || FERT_STORY.normal) + "<br>"
+      + "<span style=\"color:#ffd36e\">这不是胜利，而是一次没有防护的意外。</span><br>"
+      + "如果现实中发生：<b>72 小时内</b>咨询紧急避孕；尽早验孕；做性传播感染筛查；最终选择权在你自己。<br>"
+      + "<span style=\"color:#8a7fa8;font-size:13px;\">（本页为游戏科普内容，不构成医疗建议；如有需要请及时就医。）</span>";
+    const st = document.getElementById("overStats");
+    st.style.fontSize = "15px";
+    st.innerHTML = statsLine() + "　受精精子：<b style=\"color:"+kindColor+"\">"+G.fertLabel+"</b>";
+    setOverButtons(false);
+    document.getElementById("over").style.display = "flex";
+  }
+}
+
+/* ================= 感染结局 ================= */
+function startVirusDeath(def){
+  if (G.state !== "playing") return;
+  G.state = "virus"; G.virusT = 0; G.deathDef = def; G.shake = 20;
+  ebullets = []; hazards = []; rings = [];
+  sfxVirus();
+}
+function updateVirus(dt){
+  G.virusT += dt;
+  const t = G.virusT;
+  G.shake = Math.max(0, G.shake - dt*18);
+  updatePulses(dt);
+  for(let i=shocks.length-1;i>=0;i--){ shocks[i].life -= dt; if (shocks[i].life <= 0) shocks.splice(i,1); }
+  for(let i=flashes.length-1;i>=0;i--){ flashes[i].life -= dt; if (flashes[i].life <= 0) flashes.splice(i,1); }
+  if (G.banner){ G.banner.t -= dt; if (G.banner.t <= 0) G.banner = null; }
+  const def = G.deathDef;
+  if (!def){ G.state = "over"; return; }
+  if (t < 3.4 && Math.random() < 0.75){
+    const a = rand(0,TAU), d = rand(180,460);
+    particles.push({ x:player.x+Math.cos(a)*d, y:player.y+Math.sin(a)*d,
+      vx:-Math.cos(a)*rand(90,200), vy:-Math.sin(a)*rand(90,200),
+      life:rand(.4,1), maxLife:1, color:"hsl("+def.hue+",90%,68%)", size:rand(2,5) });
+  }
+  if (t < 3 && Math.random() < 0.25){
+    const a = rand(0,TAU);
+    particles.push({ x:player.x+Math.cos(a)*player.r, y:player.y+Math.sin(a)*player.r,
+      vx:Math.cos(a)*rand(20,70), vy:Math.sin(a)*rand(20,70),
+      life:rand(.3,.7), maxLife:.7, color:"rgba(255,255,255,.8)", size:rand(1,3) });
+  }
+  for(let i=particles.length-1;i>=0;i--){
+    const p = particles[i]; p.life -= dt;
+    p.x += p.vx*dt; p.y += p.vy*dt; p.vx *= 0.98; p.vy *= 0.98;
+    if (p.life <= 0) particles.splice(i,1);
+  }
+  if (t > 4.4) showVirusEnding(def);
+}
+function virusStory(def){
+  const info = VIRUS_INFO[def.key] || {};
+  return "卵子小姐终究没能挡住 <b style=\"color:hsl("+def.hue+",90%,75%)\">"+def.name+"</b> 的侵袭。<br>"
+    + "<span style=\"color:#ffd36e\">病原体：</span>" + (info.pat || def.sev) + "<br>"
+    + "<span style=\"color:#ffd36e\">传播途径：</span>" + (info.route || "性接触等密切接触") + "<br>"
+    + "<span style=\"color:#ffd36e\">常见表现：</span>" + (info.signs || "") + "<br>"
+    + "<span style=\"color:#ffd36e\">处理要点：</span>" + (info.tip || "") + "<br>"
+    + "<span style=\"color:#ffd36e\">疾病负担：</span>" + (info.note || "") + "<br>"
+    + "<span style=\"color:#7af0ff\">科普提示：这些病原体在现实中都有明确的防护手段——安全性行为、接种疫苗、定期筛查、及时规范治疗。</span><br>"
+    + "<span style=\"color:#8a7fa8;font-size:13px;\">（本页为游戏科普内容，不构成医疗建议；如有症状请及时就医。）</span>";
+}
+function showVirusEnding(def){
+  G.state = "over";
+  const title = document.getElementById("overTitle");
+  title.textContent = "✦ 感 染 · " + def.name + " ✦";
+  title.style.fontSize = "34px";
+  document.getElementById("overStory").innerHTML = virusStory(def);
+  const st = document.getElementById("overStats");
+  st.style.fontSize = "13.5px";
+  st.innerHTML = "存活 <b>"+G.time.toFixed(1)+"s</b>　击杀 <b>"+G.kills+"</b>　Lv.<b>"+G.level+"</b>"
+    + "　通过 <b>"+G.stagesCleared+"</b> 关　击败 BOSS <b>"+G.bossDefeated+"</b>/10"
+    + "　结局：<b style=\"color:#ff5f8f\">感染致死</b>";
+  setOverButtons(false);
+  document.getElementById("over").style.display = "flex";
+  sfxVirus();
+}
+
+/* ================= 好结局：成功避孕 ================= */
+function showVictory(){
+  G.state = "win";
+  G.winT = 0;
+  const title = document.getElementById("overTitle");
+  title.textContent = "✦ 成 功 避 孕 ✦";
+  title.style.fontSize = "42px";
+  document.getElementById("overStory").innerHTML =
+    "第 30 关，艾滋病病毒被彻底击退，10 种病原体全部清空。<br>"
+    + "卵子小姐没有被受精，也没有被任何病原体感染——<br>"
+    + "<span style=\"color:#7affc4\">这是属于她自己的胜利：避孕成功，身体完整，未来由她自己决定。</span><br>"
+    + "<span style=\"color:#7af0ff\">现实中，安全性行为、疫苗、定期筛查与及时治疗，也能让每个人掌握同样的主动权。</span><br>"
+    + "<span style=\"color:#ffd36e\">现实里没有重开键——记得戴套。</span>";
+  const st = document.getElementById("overStats");
+  st.style.fontSize = "15px";
+  st.innerHTML = statsLine() + "　结局：<b style=\"color:#7affc4\">成功避孕</b>";
+  setOverButtons(false);
+  document.getElementById("over").style.display = "flex";
+  sfxClear();
+  sfxTone(523,0.5,"triangle",0.12); sfxTone(784,0.6,"triangle",0.12,null,0.15); sfxTone(1046,0.8,"sine",0.1,null,0.3);
+}
+function statsLine(){
+  return "存活时间：<b>"+G.time.toFixed(1)+"s</b>　击杀：<b>"+G.kills+"</b>　等级：<b>Lv."+G.level+"</b>"
+    + "　通过关卡：<b>"+G.stagesCleared+" / "+TOTAL_STAGES+"</b>　击败 BOSS：<b>"+G.bossDefeated+" / 10</b>";
+}
+
+/* ================= 科普图鉴 ================= */
+let codexBuilt = false;
+function buildCodex(){
+  const grid = document.getElementById("codexGrid");
+  if (codexBuilt) return;
+  grid.innerHTML = "";
+  BOSSES.forEach((b,i)=>{
+    const info = VIRUS_INFO[b.key] || {};
+    const el = document.createElement("div");
+    el.className = "codexCard";
+    el.innerHTML = "<h3>" + (i+1) + "/10　" + b.name + "　<span style=\"font-size:11px;color:#8a7fa8\">" + b.sev + "</span></h3>"
+      + '<div class="cl hl"><b>战斗表现</b>' + b.tag + (b.phaseMax >= 2 ? "（" + b.phaseMax + " 条血条）" : "") + (HIGH_BOSS[b.key] ? "　·　⚠ 高危" : "") + '</div>'
+      + '<div class="cl"><b>病原体</b>' + (info.pat || "") + '</div>'
+      + '<div class="cl"><b>传播途径</b>' + (info.route || "") + '</div>'
+      + '<div class="cl"><b>常见表现</b>' + (info.signs || "") + '</div>'
+      + '<div class="cl"><b>处理要点</b>' + (info.tip || "") + '</div>'
+      + '<div class="cl"><b>疾病负担</b>' + (info.note || "") + '</div>'
+      + '<div class="cl"><b>应对提示</b>' + (info.counter || "") + '</div>';
+    const cbtn = document.createElement("button");
+    cbtn.className = "challengeBtn";
+    cbtn.textContent = "⚔ 挑战这个 BOSS";
+    cbtn.onclick = ()=>startBossChallenge(i);
+    el.appendChild(cbtn);
+    grid.appendChild(el);
+  });
+  codexBuilt = true;
+}
+function openCodex(){
+  audioInit();
+  buildCodex();
+  codexOpen = true;
+  if (G.state === "playing") G.paused = true;
+  document.getElementById("codex").style.display = "flex";
+}
+function closeCodex(){
+  codexOpen = false;
+  document.getElementById("codex").style.display = "none";
+  if (G.state === "playing") G.paused = false;
+}
+function toggleCodex(){
+  if (codexOpen) closeCodex();
+  else if (G.state === "menu" || G.state === "playing" || G.state === "cardselect") openCodex();
+}
+
+/* ================= 绘制 ================= */
+const dust = [];
+for(let i=0;i<110;i++) dust.push({x:rand(-1600,1600), y:rand(-1600,1600), s:rand(1,3), a:rand(.1,.4)});
+
+function drawBubble(px, py, text, alpha){
+  ctx.save();
+  ctx.globalAlpha = Math.max(0, Math.min(1, alpha));
+  ctx.font = "12px 'Microsoft YaHei', sans-serif";
+  const w = ctx.measureText(text).width + 18, h = 24;
+  let x = px - w/2, y = py - h - 16;
+  if (x < 6) x = 6;
+  if (x + w > W-6) x = W-6-w;
+  ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 8;
+  ctx.fillStyle = "#fffdf5";
+  roundRect(x, y, w, h, 9); ctx.fill();
+  ctx.beginPath();
+  const tx = Math.max(x+12, Math.min(x+w-12, px));
+  ctx.moveTo(tx-6, y+h-1); ctx.lineTo(tx+6, y+h-1); ctx.lineTo(tx, y+h+7);
+  ctx.closePath(); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.fillStyle = "#3a2b52";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(text, x+w/2, y+h/2+1);
+  ctx.restore();
+}
+
+/* ================= BOSS 立绘（按病原体差异化） ================= */
+function bossFill(px, py, r, hue){
+  ctx.shadowColor = "hsl("+hue+",85%,60%)";
+  ctx.shadowBlur = 44;
+  const g = ctx.createRadialGradient(px-r*0.3, py-r*0.35, 4, px, py, r*1.15);
+  g.addColorStop(0,"hsl("+hue+",95%,82%)");
+  g.addColorStop(.55,"hsl("+hue+",80%,58%)");
+  g.addColorStop(1,"hsl("+hue+",70%,32%)");
+  ctx.fillStyle = g;
+}
+function drawEyes(px, py, r, t){
+  const ea = Math.atan2(player.y-boss.y, player.x-boss.x);
+  const ex = Math.cos(ea)*r*0.2, ey = Math.sin(ea)*r*0.2;
+  ctx.fillStyle = "#1a0f26";
+  ctx.beginPath(); ctx.arc(px-r*0.28+ex, py-r*0.1+ey, r*0.1, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(px+r*0.28+ex, py-r*0.1+ey, r*0.1, 0, TAU); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(px-r*0.26+ex, py-r*0.14+ey, r*0.035, 0, TAU); ctx.fill();
+  ctx.beginPath(); ctx.arc(px+r*0.30+ex, py-r*0.14+ey, r*0.035, 0, TAU); ctx.fill();
+}
+function drawBossAtmosphere(b){
+  const key = b.def.key, t = G.time;
+  const hb = HIGH_BOSS[key]; if (!hb) return;
+  ctx.save();
+  const vg = ctx.createRadialGradient(W/2,H/2, Math.min(W,H)*0.22, W/2,H/2, Math.max(W,H)*0.72);
+  vg.addColorStop(0,"rgba(0,0,0,0)");
+  vg.addColorStop(0.62, key==="syph" ? "rgba(70,0,10,.18)" : (key==="hiv" ? "rgba(60,0,90,.18)" : "rgba(30,10,40,.1)"));
+  vg.addColorStop(1, key==="syph" ? "rgba(130,0,18,.5)" : (key==="gon" ? "rgba(80,110,0,.4)" : (key==="hepb" ? "rgba(120,70,0,.38)" : (key==="hpv" ? "rgba(120,20,70,.42)" : "rgba(70,0,110,.45)"))));
+  ctx.fillStyle = vg; ctx.fillRect(0,0,W,H);
+
+  if (key === "syph"){
+    ctx.strokeStyle = "rgba(255,50,70,.28)"; ctx.lineWidth = 2;
+    for(let i=0;i<10;i++){
+      const side = i % 4;
+      let x0,y0,x1,y1;
+      if (side===0){ x0=i*W/10; y0=0; x1=x0+Math.sin(t*1.3+i)*80; y1=H*0.42; }
+      else if (side===1){ x0=W; y0=i*H/10; x1=W*0.58; y1=y0+Math.cos(t*1.1+i)*80; }
+      else if (side===2){ x0=i*W/10; y0=H; x1=x0+Math.cos(t*1.4+i)*80; y1=H*0.58; }
+      else { x0=0; y0=i*H/10; x1=W*0.42; y1=y0+Math.sin(t*1.2+i)*80; }
+      ctx.beginPath(); ctx.moveTo(x0,y0);
+      ctx.quadraticCurveTo((x0+x1)/2+Math.sin(t*2+i)*40, (y0+y1)/2, x1,y1);
+      ctx.stroke();
+    }
+  } else if (key === "gon"){
+    ctx.fillStyle = "rgba(216,255,90,.25)";
+    for(let i=0;i<16;i++){
+      const x = (i*W/16 + t*20)%W, y = H - ((t*60 + i*53)%(H*0.5));
+      ctx.beginPath(); ctx.arc(x, y, 3+2*Math.sin(t*3+i), 0, TAU); ctx.fill();
+    }
+  } else if (key === "hepb"){
+    ctx.strokeStyle = "rgba(255,194,71,.35)"; ctx.lineWidth = 2;
+    for(let i=0;i<3;i++){
+      ctx.beginPath(); ctx.arc(W/2,H/2, Math.min(W,H)*(0.3+i*0.1)+Math.sin(t*2+i)*6, 0, TAU); ctx.stroke();
+    }
+  } else if (key === "hpv"){
+    ctx.strokeStyle = "rgba(255,95,168,.35)"; ctx.lineWidth = 5;
+    for(let i=0;i<8;i++){
+      const side=i%4, x0=side<2 ? i*W/8 : (side===2?W:0), y0=side<2 ? (side===0?0:H) : i*H/8;
+      ctx.beginPath(); ctx.moveTo(x0,y0);
+      ctx.quadraticCurveTo(W/2+Math.sin(t*1.7+i)*120, H/2+Math.cos(t*1.2+i)*100, W/2+Math.cos(i)*160, H/2+Math.sin(i)*130);
+      ctx.stroke();
+    }
+  } else if (key === "hiv"){
+    ctx.fillStyle = "rgba(180,92,255,.4)";
+    for(let i=0;i<40;i++){
+      const x=(i*97+t*40)%W, y=(i*53+t*25)%H;
+      if (Math.sin(t*8+i)>0.92) ctx.fillRect(x,y,2,2);
+    }
+    if (b.phase >= 3){
+      ctx.strokeStyle = "rgba(255,59,107,.35)"; ctx.lineWidth = 2;
+      for(let i=0;i<7;i++){
+        ctx.beginPath(); ctx.moveTo(W*0.1+i*W*0.11,0); ctx.lineTo(W*0.16+i*W*0.11,H*0.35); ctx.lineTo(W*0.1+i*W*0.11,H*0.7); ctx.stroke();
+      }
+    }
+  }
+  ctx.restore();
+}
+function drawHighBossAura(b, px, py, r, t){
+  const key = b.def.key, col = HIGH_BOSS[key] ? HIGH_BOSS[key].col : "#ffffff";
+  ctx.save();
+  ctx.shadowColor = col; ctx.shadowBlur = 26;
+  if (key === "syph"){
+    ctx.strokeStyle = "rgba(255,59,79,.65)"; ctx.lineWidth = 2.5;
+    for(let i=0;i<9;i++){
+      const a = t*0.5 + i*TAU/9;
+      ctx.beginPath();
+      ctx.moveTo(px+Math.cos(a)*r*1.1, py+Math.sin(a)*r*1.1);
+      ctx.quadraticCurveTo(px+Math.cos(a+0.35)*r*1.8, py+Math.sin(a+0.35)*r*1.8,
+                           px+Math.cos(a+0.15)*r*2.5, py+Math.sin(a+0.15)*r*2.4);
+      ctx.stroke();
+    }
+  } else if (key === "hepb"){
+    ctx.fillStyle = "rgba(255,194,71,.85)";
+    for(let ring=0;ring<3;ring++){
+      const rr = r*1.35 + ring*10;
+      for(let i=0;i<7;i++){
+        const a = t*(0.5+ring*0.2) + i*TAU/7 + ring;
+        ctx.beginPath(); ctx.arc(px+Math.cos(a)*rr, py+Math.sin(a)*rr, 2.2, 0, TAU); ctx.fill();
+      }
+    }
+  } else if (key === "hpv"){
+    ctx.fillStyle = "rgba(255,95,168,.55)";
+    ctx.strokeStyle = "rgba(255,150,200,.75)"; ctx.lineWidth = 2;
+    for(let i=0;i<6;i++){
+      const a = t*0.35 + i*TAU/6;
+      const xx = px+Math.cos(a)*r*1.4, yy = py+Math.sin(a)*r*1.4;
+      ctx.beginPath(); ctx.arc(xx, yy, 5+2*Math.sin(t*4+i), 0, TAU); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(xx,yy); ctx.lineTo(px+Math.cos(a+0.3)*r*2.0, py+Math.sin(a+0.3)*r*2.0); ctx.stroke();
+    }
+  } else if (key === "gon"){
+    ctx.fillStyle = "rgba(216,255,90,.85)";
+    for(let i=0;i<9;i++){
+      const a = t*0.8 + i*TAU/9, rr = r*1.45 + Math.sin(t*3+i)*8;
+      ctx.beginPath(); ctx.arc(px+Math.cos(a)*rr, py+Math.sin(a)*rr, 3.2, 0, TAU); ctx.fill();
+    }
+  } else if (key === "hiv"){
+    const col2 = b.phase >= 3 ? "#ff3b6b" : "#b45cff";
+    ctx.fillStyle = col2;
+    for(let i=0;i<12;i++){
+      const a = t*0.7 + i*TAU/12, rr = r*1.3 + Math.sin(t*4+i)*10;
+      ctx.beginPath(); ctx.arc(px+Math.cos(a)*rr, py+Math.sin(a)*rr, 2.6, 0, TAU); ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+function drawBoss(b){
+  const px = W/2+(b.x-camX), py = H/2+(b.y-camY);
+  const hue = b.def.hue, t = b.t, r = b.r;
+  ctx.save();
+  ctx.globalAlpha = b.hiding ? 0.3 : 1;
+
+  if (b.def.art === "trich"){
+    bossFill(px, py, r, hue);
+    ctx.beginPath(); ctx.ellipse(px, py, r*0.82, r*1.05, Math.sin(t*2)*0.2, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "hsl("+hue+",85%,72%)"; ctx.lineWidth = 3;
+    for(let k=-1;k<=1;k++){
+      ctx.beginPath();
+      ctx.moveTo(px+k*7, py+r*0.9);
+      ctx.quadraticCurveTo(px+k*22+Math.sin(t*6+k)*10, py+r*1.6, px+k*10+Math.sin(t*7+k)*18, py+r*2.1);
+      ctx.stroke();
+    }
+    drawEyes(px, py, r, t);
+  } else if (b.def.art === "myco"){
+    const pts = [[0,0],[r*0.75,r*0.2],[-r*0.7,r*0.28],[r*0.25,-r*0.72],[-r*0.3,-r*0.78]];
+    pts.forEach(([dx,dy],i)=>{
+      bossFill(px+dx, py+dy, r*0.42, hue);
+      ctx.beginPath(); ctx.arc(px+dx, py+dy, r*0.42, 0, TAU); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+    drawEyes(px, py, r*0.8, t);
+  } else if (b.def.art === "wart"){
+    bossFill(px, py, r, hue);
+    ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    for(let i=0;i<7;i++){
+      const a = i/7*TAU + Math.sin(t*0.8+i)*0.1;
+      const wx = px+Math.cos(a)*r*0.72, wy = py+Math.sin(a)*r*0.72;
+      ctx.fillStyle = "hsl("+hue+",85%,72%)";
+      ctx.beginPath(); ctx.arc(wx, wy, r*0.19, 0, TAU); ctx.fill();
+      ctx.fillStyle = "hsla("+hue+",90%,85%,.7)";
+      ctx.beginPath(); ctx.arc(wx-r*0.05, wy-r*0.05, r*0.08, 0, TAU); ctx.fill();
+    }
+    drawEyes(px, py, r*0.72, t);
+  } else if (b.def.art === "chlam"){
+    bossFill(px, py, r, hue);
+    ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "hsla("+hue+",60%,20%,.55)";
+    ctx.beginPath(); ctx.arc(px+r*0.06, py+r*0.05, r*0.56, 0, TAU); ctx.fill();
+    for(let i=0;i<4;i++){
+      const a = t*1.2 + i*TAU/4;
+      ctx.fillStyle = "hsl("+hue+",85%,75%)";
+      ctx.beginPath(); ctx.arc(px+Math.cos(a)*r*0.32, py+Math.sin(a)*r*0.32, r*0.08, 0, TAU); ctx.fill();
+    }
+    if (b.hiding){
+      ctx.strokeStyle = "hsla("+hue+",90%,80%,.8)"; ctx.lineWidth = 3;
+      ctx.setLineDash([8,8]);
+      ctx.beginPath(); ctx.arc(px, py, r*1.3, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    drawEyes(px, py, r*0.8, t);
+  } else if (b.def.art === "gon"){
+    for(const side of [-1,1]){
+      bossFill(px+side*r*0.48, py, r*0.62, hue);
+      ctx.beginPath(); ctx.arc(px+side*r*0.48, py, r*0.62, 0, TAU); ctx.fill();
+    }
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "hsla("+hue+",80%,65%,.7)";
+    ctx.fillRect(px-r*0.34, py-r*0.16, r*0.68, r*0.32);
+    drawEyes(px, py, r*0.9, t);
+  } else if (b.def.art === "herp"){
+    const pts = [[0,0],[r*0.7,-r*0.2],[-r*0.65,-r*0.28],[r*0.2,r*0.7],[-r*0.3,r*0.72]];
+    pts.forEach(([dx,dy],i)=>{
+      bossFill(px+dx, py+dy, r*0.48, hue);
+      ctx.beginPath(); ctx.arc(px+dx, py+dy, r*0.48, 0, TAU); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = "hsla("+hue+",90%,85%,.55)";
+      ctx.beginPath(); ctx.arc(px+dx-r*0.12, py+dy-r*0.14, r*0.16, 0, TAU); ctx.fill();
+    });
+    drawEyes(px, py, r*0.7, t);
+  } else if (b.def.art === "syph"){
+    ctx.strokeStyle = "hsl("+hue+",85%,60%)";
+    ctx.lineWidth = r*0.55;
+    ctx.lineCap = "round";
+    ctx.shadowColor = "hsl("+hue+",85%,60%)"; ctx.shadowBlur = 30;
+    ctx.beginPath();
+    for(let i=0;i<=44;i++){
+      const a = t*1.3 + i*0.32;
+      const rad = r*(0.2 + i/44*1.05);
+      const x = px+Math.cos(a)*rad, y = py+Math.sin(a)*rad;
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+    drawEyes(px, py, r*0.7, t);
+  } else if (b.def.art === "hepb"){
+    bossFill(px, py, r, hue);
+    ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    for(let i=0;i<4;i++){
+      const a = t*1.1 + i*TAU/4;
+      ctx.fillStyle = "hsl("+hue+",90%,70%)";
+      ctx.beginPath(); ctx.arc(px+Math.cos(a)*r*1.45, py+Math.sin(a)*r*1.45, r*0.15, 0, TAU); ctx.fill();
+    }
+    drawEyes(px, py, r*0.8, t);
+  } else if (b.def.art === "hpv"){
+    bossFill(px, py, r, hue);
+    ctx.beginPath(); ctx.arc(px, py, r*0.92, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "hsl("+hue+",85%,72%)";
+    for(let i=0;i<14;i++){
+      const a = i/14*TAU + t*0.35;
+      ctx.beginPath();
+      ctx.moveTo(px+Math.cos(a)*r*0.9, py+Math.sin(a)*r*0.9);
+      ctx.lineTo(px+Math.cos(a+0.05)*r*1.3, py+Math.sin(a+0.05)*r*1.3);
+      ctx.lineTo(px+Math.cos(a-0.05)*r*1.3, py+Math.sin(a-0.05)*r*1.3);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = "hsla("+hue+",90%,85%,.75)";
+    ctx.beginPath(); ctx.arc(px, py, r*0.28, 0, TAU); ctx.fill();
+    drawEyes(px, py, r*0.7, t);
+  } else if (b.def.art === "hiv"){
+    bossFill(px, py, r, hue);
+    ctx.beginPath(); ctx.arc(px, py, r, 0, TAU); ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.strokeStyle = "hsl("+hue+",85%,72%)"; ctx.lineWidth = 3;
+    for(let i=0;i<12;i++){
+      const a = i/12*TAU + t*0.25;
+      ctx.beginPath();
+      ctx.moveTo(px+Math.cos(a)*r*0.95, py+Math.sin(a)*r*0.95);
+      ctx.lineTo(px+Math.cos(a)*r*1.28, py+Math.sin(a)*r*1.28);
+      ctx.stroke();
+    }
+    ctx.fillStyle = "hsla(350,90%,60%,.85)";
+    ctx.beginPath(); ctx.arc(px, py, r*0.38, 0, TAU); ctx.fill();
+    drawEyes(px, py, r*0.95, t);
+  }
+
+  // 命中白闪
+  if (b.flash > 0){
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, b.flash/0.1) * 0.28;
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath(); ctx.arc(px, py, r*1.02, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // 高危 BOSS 专属环绕特效
+  if (b.high) drawHighBossAura(b, px, py, r, t);
+  // 免疫抑制/狂暴/冰冻
+  if (b.phase >= 2){
+    const pc = PHASE_COLORS[(b.phase-1) % PHASE_COLORS.length];
+    ctx.globalAlpha = 0.25 + 0.15*Math.sin(t*5);
+    ctx.strokeStyle = pc[1];
+    ctx.lineWidth = 3;
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.arc(px, py, r*(1.5 + (b.phase-2)*0.14), 0, TAU); ctx.stroke();
+  }
+  if (b.phaseFlash > 0){
+    const k = clamp(b.phaseFlash / 1.2, 0, 1);
+    ctx.globalAlpha = k*0.85;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
+    ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 26;
+    ctx.beginPath(); ctx.arc(px, py, r*(1.4 + (1-k)*1.5), 0, TAU); ctx.stroke();
+  }
+  if (b.hiding){
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = "hsla(0,0%,100%,.7)"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(px, py, r*1.45, 0, TAU); ctx.stroke();
+  }
+  if (b.weakT > 0){
+    ctx.globalAlpha = 0.3 + 0.1*Math.sin(t*6);
+    ctx.fillStyle = "rgba(150,230,255,.7)";
+    ctx.beginPath(); ctx.arc(px, py, r*1.05, 0, TAU); ctx.fill();
+  }
+  if (b.raged){
+    ctx.globalAlpha = 0.35 + 0.2*Math.sin(t*8);
+    ctx.strokeStyle = "#ff3b6b"; ctx.lineWidth = 4;
+    ctx.shadowColor = "#ff3b6b"; ctx.shadowBlur = 24;
+    ctx.beginPath(); ctx.arc(px, py, r*1.35, 0, TAU); ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
+  if (b.shield > 0){
+    ctx.globalAlpha = 0.3 + 0.4*(b.shield/b.shieldMax);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(px, py, r+9, 0, TAU); ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+  // 名字
+  ctx.font = "bold 14px 'Microsoft YaHei', sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillStyle = "hsl("+hue+",90%,82%)";
+  ctx.shadowColor = "hsl("+hue+",90%,50%)"; ctx.shadowBlur = 12;
+  ctx.fillText(b.def.name, px, py - r*1.35 - 12);
+  ctx.restore();
+}
+
+function drawBossArrow(){
+  if (!boss || G.state !== "playing") return;
+  const bx = W/2 + (boss.x - camX), by = H/2 + (boss.y - camY);
+  if (bx > 24 && bx < W-24 && by > 24 && by < H-24) return;
+  const dx = boss.x - player.x, dy = boss.y - player.y;
+  const d = Math.hypot(dx, dy);
+  const ang = Math.atan2(dy, dx);
+  const halfW = W/2 - 64, halfH = H/2 - 64;
+  const c = Math.abs(Math.cos(ang)), s = Math.abs(Math.sin(ang));
+  const t = Math.min(c > 1e-4 ? halfW/c : Infinity, s > 1e-4 ? halfH/s : Infinity);
+  const px = W/2 + Math.cos(ang)*t, py = H/2 + Math.sin(ang)*t;
+  ctx.save();
+  ctx.translate(px, py); ctx.rotate(ang);
+  ctx.globalAlpha = 0.85;
+  ctx.fillStyle = "hsl("+boss.def.hue+",90%,65%)";
+  ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 18;
+  ctx.beginPath();
+  ctx.moveTo(16, 0); ctx.lineTo(-10, -11); ctx.lineTo(-4, 0); ctx.lineTo(-10, 11);
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = 0.9;
+  ctx.fillStyle = "#ffd7e6";
+  ctx.font = "bold 11px 'Microsoft YaHei',sans-serif";
+  ctx.textAlign = "center";
+  ctx.fillText(boss.def.name + " " + Math.round(d/10) + "m", px - Math.cos(ang)*34, py - Math.sin(ang)*34 + 4);
+  ctx.restore();
+}
+
+/* ================= 感染特写 ================= */
+function drawVirusScene(){
+  const def = G.deathDef;
+  if (!def) return;
+  const t = G.virusT, hue = def.hue;
+  const px = W/2 + (player.x - camX), py = H/2 + (player.y - camY);
+  const a = Math.min(0.62, t*0.22);
+  const g = ctx.createRadialGradient(px, py, 60, px, py, Math.max(W,H)*0.75);
+  g.addColorStop(0, "hsla("+hue+",85%,45%,0)");
+  g.addColorStop(.55, "hsla("+hue+",85%,32%,"+(a*0.6)+")");
+  g.addColorStop(1, "hsla("+hue+",90%,10%,"+a+")");
+  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  ctx.globalAlpha = Math.min(0.9, t*0.35);
+  const rr = player.r * (1 + Math.sin(t*3)*0.05 + Math.min(0.6, t*0.14));
+  ctx.shadowColor = "hsl("+hue+",90%,60%)"; ctx.shadowBlur = 50;
+  const eg = ctx.createRadialGradient(px-8,py-10,4, px,py,rr);
+  eg.addColorStop(0, "hsl("+hue+",90%,80%)");
+  eg.addColorStop(.6, "hsl("+hue+",80%,55%)");
+  eg.addColorStop(1, "hsl("+hue+",75%,30%)");
+  ctx.fillStyle = eg;
+  ctx.beginPath(); ctx.arc(px,py,rr,0,TAU); ctx.fill();
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = "rgba(25,5,30,.55)"; ctx.lineWidth = 2;
+  for(let i=0;i<7;i++){
+    const ang = i/7*TAU + t*0.4;
+    ctx.beginPath();
+    ctx.moveTo(px+Math.cos(ang)*rr*0.2, py+Math.sin(ang)*rr*0.2);
+    ctx.lineTo(px+Math.cos(ang+0.25)*rr*0.8, py+Math.sin(ang+0.25)*rr*0.8);
+    ctx.stroke();
+  }
+  ctx.strokeStyle = "hsla("+hue+",90%,70%,.7)"; ctx.lineWidth = 3;
+  for(let i=0;i<10;i++){
+    const ang = i/10*TAU + t*0.6;
+    const len = rr*(1.25 + 0.15*Math.sin(t*4+i));
+    ctx.beginPath();
+    ctx.moveTo(px+Math.cos(ang)*rr*0.9, py+Math.sin(ang)*rr*0.9);
+    ctx.quadraticCurveTo(px+Math.cos(ang+0.2)*rr*1.15, py+Math.sin(ang+0.2)*rr*1.15,
+      px+Math.cos(ang+0.05)*len, py+Math.sin(ang+0.05)*len);
+    ctx.stroke();
+  }
+  // 类型特征
+  const ab = def.ability;
+  ctx.strokeStyle = "hsla("+hue+",90%,78%,.85)";
+  ctx.fillStyle = "hsla("+hue+",90%,72%,.85)";
+  ctx.lineWidth = 2.5;
+  if (ab === "warts"){
+    for(let i=0;i<10;i++){
+      const ang = i/10*TAU + t*0.4, d = rr+30;
+      ctx.beginPath(); ctx.arc(px+Math.cos(ang)*d, py+Math.sin(ang)*d, 6, 0, TAU); ctx.fill();
+    }
+  } else if (ab === "split"){
+    for(const sd of [-1,1]){ ctx.beginPath(); ctx.arc(px+sd*rr*0.6, py, rr*0.4, 0, TAU); ctx.stroke(); }
+  } else if (ab === "hide"){
+    ctx.setLineDash([7,9]);
+    ctx.beginPath(); ctx.arc(px, py, rr+26, 0, TAU); ctx.stroke();
+    ctx.setLineDash([]);
+  } else if (ab === "pairs"){
+    for(let i=0;i<8;i++){
+      const ang = i/8*TAU + t*1.2;
+      ctx.beginPath(); ctx.arc(px+Math.cos(ang)*(rr+30), py+Math.sin(ang)*(rr+30), 4, 0, TAU); ctx.fill();
+    }
+  } else if (ab === "latent"){
+    for(let k=0;k<2;k++){
+      const q = (t*0.7+k*0.5)%1;
+      ctx.globalAlpha = Math.min(0.9,t*0.35)*(1-q);
+      ctx.beginPath(); ctx.arc(px,py,rr*(1.15+q*0.8),0,TAU); ctx.stroke();
+    }
+  } else if (ab === "spiral"){
+    ctx.beginPath();
+    for(let i=0;i<36;i++){
+      const ang = t*1.2 + i*0.28, rad = rr*0.5 + i*2;
+      const x = px+Math.cos(ang)*rad, y = py+Math.sin(ang)*rad;
+      if (i) ctx.lineTo(x,y); else ctx.moveTo(x,y);
+    }
+    ctx.stroke();
+  } else if (ab === "shield"){
+    for(let i=0;i<4;i++){
+      const ang = t*1.4 + i*TAU/4;
+      ctx.beginPath(); ctx.arc(px+Math.cos(ang)*(rr+32), py+Math.sin(ang)*(rr+32), 7, 0, TAU); ctx.fill();
+    }
+  } else if (ab === "lesion"){
+    for(let i=0;i<10;i++){
+      const ang = i/10*TAU + t*0.6;
+      ctx.beginPath(); ctx.arc(px+Math.cos(ang)*(rr+30), py+Math.sin(ang)*(rr+30), 3.5, 0, TAU); ctx.fill();
+    }
+  } else if (ab === "hiv"){
+    for(let k=0;k<3;k++){
+      ctx.beginPath(); ctx.arc(px,py,rr*(1.22+k*0.16)+Math.sin(t*4+k)*3,0,TAU); ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = Math.min(0.9, t*0.35);
+  ctx.restore();
+
+  if (t > 0.8){
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, (t-0.8)/0.6);
+    ctx.textAlign = "center";
+    ctx.font = "bold 46px 'Microsoft YaHei', sans-serif";
+    ctx.fillStyle = "#fff";
+    ctx.shadowColor = "hsl("+hue+",90%,60%)"; ctx.shadowBlur = 30;
+    ctx.fillText("感 染", W/2, H*0.15);
+    ctx.font = "bold 19px 'Microsoft YaHei', sans-serif";
+    ctx.fillStyle = "hsl("+hue+",90%,80%)";
+    ctx.fillText(def.name, W/2, H*0.15 + 36);
+    ctx.restore();
+  }
+}
+
+/* ================= 世界绘制 ================= */
+function draw(){
+  const shX = G.shake? rand(-G.shake,G.shake):0;
+  const shY = G.shake? rand(-G.shake,G.shake):0;
+  const cx = player.x + shX, cy = player.y + shY;
+  camX = cx; camY = cy;
+
+  const bg = ctx.createRadialGradient(W/2,H/2,80, W/2,H/2, Math.max(W,H)*0.75);
+  bg.addColorStop(0,"#1c1030"); bg.addColorStop(1,"#07040d");
+  ctx.fillStyle = bg; ctx.fillRect(0,0,W,H);
+
+  ctx.save();
+  for(const d of dust){
+    let dx = ((d.x - cx*0.5) % 3200 + 4800) % 3200 - 1600;
+    let dy = ((d.y - cy*0.5) % 3200 + 4800) % 3200 - 1600;
+    ctx.globalAlpha = d.a;
+    ctx.fillStyle = "#b9a7ff";
+    ctx.beginPath(); ctx.arc(W/2+dx, H/2+dy, d.s, 0, TAU); ctx.fill();
+  }
+  ctx.restore();
+
+  const sx = (x)=>W/2 + (x-cx), sy = (y)=>H/2 + (y-cy);
+  const hideHostile = (G.state==="fert" || G.state==="over" || G.state==="win");
+
+  // 毒雾
+  for(const h of hazards){
+    const px=sx(h.x), py=sy(h.y);
+    const al = Math.min(1, h.life/h.maxLife) * 0.5;
+    ctx.save(); ctx.globalAlpha = al;
+    const g = ctx.createRadialGradient(px,py,2, px,py,h.r);
+    if (h.friendly){ g.addColorStop(0,"rgba(255,190,90,.95)"); g.addColorStop(.5,"rgba(255,90,30,.45)"); g.addColorStop(1,"rgba(120,20,0,0)"); }
+    else { g.addColorStop(0,"rgba(190,255,150,.9)"); g.addColorStop(1,"rgba(60,120,40,0)"); }
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px,py,h.r,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  // 雷暴云 / 暴风雪
+  for(const z of zones){
+    const px = sx(z.x), py = sy(z.y);
+    ctx.save();
+    if (z.type === "storm"){
+      const k = Math.min(1, z.life/0.8);
+      ctx.globalAlpha = 0.5 * k;
+      const g = ctx.createRadialGradient(px,py,10, px,py,z.r);
+      g.addColorStop(0,"rgba(70,85,120,.7)"); g.addColorStop(.7,"rgba(35,45,75,.3)"); g.addColorStop(1,"rgba(10,15,30,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px,py,z.r,0,TAU); ctx.fill();
+      ctx.globalAlpha = 0.55 * k;
+      ctx.fillStyle = "#2b3148";
+      for(let i=0;i<6;i++){
+        const a = G.time*0.5 + i*TAU/6, d = z.r*0.45;
+        ctx.beginPath(); ctx.ellipse(px+Math.cos(a)*d, py+Math.sin(a)*d, z.r*0.32, z.r*0.18, a, 0, TAU); ctx.fill();
+      }
+      ctx.globalAlpha = 0.9 * k;
+      ctx.strokeStyle = "#d8fbff"; ctx.lineWidth = 2; ctx.shadowColor = "#7af0ff"; ctx.shadowBlur = 18;
+      for(let i=0;i<4;i++){
+        const a = G.time*2.2 + i*TAU/4, d = z.r*rand(0.25,0.85);
+        const bx = px+Math.cos(a)*d, by = py+Math.sin(a)*d;
+        ctx.beginPath(); ctx.moveTo(bx, by-z.r*0.25);
+        ctx.lineTo(bx+rand(-18,18), by); ctx.lineTo(bx+rand(-24,24), by+z.r*0.35);
+        ctx.stroke();
+      }
+    } else {
+      const k = Math.min(1, z.life/0.8);
+      ctx.globalAlpha = 0.36 * k;
+      const g = ctx.createRadialGradient(px,py,10, px,py,z.r);
+      g.addColorStop(0,"rgba(190,245,255,.55)"); g.addColorStop(.6,"rgba(90,180,230,.22)"); g.addColorStop(1,"rgba(10,60,110,0)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(px,py,z.r,0,TAU); ctx.fill();
+      ctx.globalAlpha = 0.8 * k;
+      ctx.strokeStyle = "#dffbff"; ctx.lineWidth = 2; ctx.shadowColor = "#9be8ff"; ctx.shadowBlur = 18;
+      for(let arm=0;arm<4;arm++){
+        ctx.beginPath();
+        for(let s=0;s<26;s++){
+          const a = arm*TAU/4 + G.time*1.5 + s*0.14;
+          const rr = z.r*(0.15 + s*0.032);
+          const xx = px+Math.cos(a)*rr, yy = py+Math.sin(a)*rr;
+          if (s===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+        }
+        ctx.stroke();
+      }
+      ctx.fillStyle = "#e8fcff";
+      for(let i=0;i<26;i++){
+        const a = G.time*0.9 + i*TAU/26, d = z.r*(0.15+0.8*((i*37)%100)/100);
+        ctx.beginPath(); ctx.arc(px+Math.cos(a)*d, py+Math.sin(a)*d, 1.7, 0, TAU); ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+  // 轨道炮落点
+  for(const st of strikes){
+    const px = sx(st.x), py = sy(st.y);
+    ctx.save();
+    if (st.delay > 0){
+      const k = 1 - st.delay/0.65;
+      ctx.globalAlpha = 0.55 + 0.35*Math.sin(G.time*16);
+      ctx.strokeStyle = st.col; ctx.lineWidth = 3; ctx.setLineDash([7,7]);
+      ctx.beginPath(); ctx.arc(px,py,st.r,0,TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(px-st.r,py); ctx.lineTo(px+st.r,py); ctx.moveTo(px,py-st.r); ctx.lineTo(px,py+st.r); ctx.stroke();
+      ctx.globalAlpha = 0.9;
+      ctx.beginPath(); ctx.arc(px,py,st.r*0.55,-Math.PI/2,-Math.PI/2+TAU*Math.max(0.02,k)); ctx.stroke();
+    } else {
+      const k = Math.max(0, st.life/0.38);
+      ctx.globalAlpha = k;
+      ctx.strokeStyle = st.col; ctx.lineWidth = 16; ctx.shadowColor = st.col; ctx.shadowBlur = 34;
+      ctx.beginPath(); ctx.moveTo(px, py-H*0.9); ctx.lineTo(px, py); ctx.stroke();
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 5; ctx.shadowBlur = 18;
+      ctx.beginPath(); ctx.moveTo(px, py-H*0.9); ctx.lineTo(px, py); ctx.stroke();
+      ctx.strokeStyle = st.col; ctx.lineWidth = 4; ctx.shadowBlur = 20;
+      ctx.beginPath(); ctx.arc(px,py,st.r*(1.05-k*0.3),0,TAU); ctx.stroke();
+    }
+    ctx.restore();
+  }
+  // 黑洞
+  for(const h of holes){
+    const px=sx(h.x), py=sy(h.y);
+    ctx.save(); ctx.globalAlpha = Math.min(1, h.life/0.6);
+    const g = ctx.createRadialGradient(px,py,2, px,py,h.r);
+    g.addColorStop(0,"rgba(0,0,0,.95)"); g.addColorStop(.6,"rgba(90,50,160,.55)"); g.addColorStop(1,"rgba(120,90,220,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px,py,h.r,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  // 地雷
+  for(const m of mines){
+    const px=sx(m.x), py=sy(m.y);
+    const blink = 0.5 + 0.5*Math.sin(G.time*10);
+    ctx.save();
+    ctx.fillStyle = "#3a2b1a"; ctx.beginPath(); ctx.arc(px,py,8,0,TAU); ctx.fill();
+    ctx.fillStyle = "rgba(255," + (150+blink*90|0) + ",70," + (0.4+blink*0.6) + ")";
+    ctx.beginPath(); ctx.arc(px,py,4,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  // 疣体炮台
+  for(const w of warts){
+    const px=sx(w.x), py=sy(w.y);
+    ctx.save();
+    ctx.fillStyle = "hsl(340,80%,62%)";
+    ctx.beginPath(); ctx.arc(px,py,w.r,0,TAU); ctx.fill();
+    ctx.fillStyle = "hsl(340,85%,78%)";
+    ctx.beginPath(); ctx.arc(px-w.r*0.3, py-w.r*0.3, w.r*0.4, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(px+w.r*0.35, py+w.r*0.25, w.r*0.3, 0, TAU); ctx.fill();
+    if (w.hp < w.maxHp){
+      const bw = w.r*2.4;
+      ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillRect(px-bw/2, py-w.r-9, bw, 3);
+      ctx.fillStyle="#ff5f8f"; ctx.fillRect(px-bw/2, py-w.r-9, bw*Math.max(0,w.hp/w.maxHp), 3);
+    }
+    ctx.restore();
+  }
+  // 冲击环
+  if (!hideHostile) for(const r of rings){
+    const px = sx(r.x), py = sy(r.y);
+    ctx.save();
+    if (r.delay > 0){
+      // 预警阶段：环还没成型，给玩家 0.85~0.95 秒躲避时间
+      const k = clamp(1 - r.delay/0.9, 0, 1);
+      ctx.globalAlpha = 0.3 + 0.18*Math.sin(G.time*18);
+      ctx.fillStyle = "rgba(255,95,143,.22)";
+      ctx.beginPath(); ctx.arc(px, py, 62 + 26*k, 0, TAU); ctx.fill();
+      ctx.globalAlpha = 0.95;
+      ctx.strokeStyle = "#ff5f8f"; ctx.lineWidth = 3;
+      ctx.shadowColor = "#ff5f8f"; ctx.shadowBlur = 26;
+      ctx.setLineDash([8,8]);
+      ctx.beginPath(); ctx.arc(px, py, 62 + 26*k, 0, TAU); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(px, py, 50, -Math.PI/2, -Math.PI/2 + TAU*k); ctx.stroke();
+      ctx.restore();
+      continue;
+    }
+    ctx.globalAlpha = 0.5 * (1 - r.r/r.maxR);
+    ctx.strokeStyle = "#ff5f8f"; ctx.lineWidth = 10;
+    ctx.shadowColor = "#ff5f8f"; ctx.shadowBlur = 28;
+    ctx.beginPath(); ctx.arc(px, py, r.r, 0, TAU); ctx.stroke();
+    ctx.strokeStyle = "#ffd0dd"; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.arc(px, py, r.r*0.93, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+
+  let spermAlpha = 1, flashA = 0;
+  if (G.state==="fert"){
+    const t = G.fertT;
+    spermAlpha = Math.max(0, 1 - t/1.2);
+    flashA = Math.max(0, Math.min(1, (t-0.9)/0.5)) * Math.max(0, 1 - Math.max(0,(t-1.6))/1.4);
+  } else if (G.state==="over" || G.state==="win"){
+    spermAlpha = 0;
+  }
+
+  // 受精特写：标明是哪一种精子
+  if (G.state==="fert"){
+    ctx.save();
+    ctx.textAlign = "center";
+    ctx.font = "bold 22px 'Microsoft YaHei', sans-serif";
+    const fcol = "hsl("+G.fertHue+",90%,74%)";
+    ctx.fillStyle = fcol; ctx.shadowColor = fcol; ctx.shadowBlur = 22;
+    ctx.fillText(G.fertHit ? G.fertLabel + " · 受精完成" : G.fertLabel + " 正在突入…", W/2, H*0.15);
+    ctx.restore();
+  }
+
+  // 冲击波
+  for(const p of pulses){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, 1 - p.r/p.maxR) * (p.ult?0.9:0.6);
+    ctx.strokeStyle = p.col || (p.ult ? "#ff7ad9" : "#7af0ff");
+    ctx.lineWidth = p.ult?24:12;
+    ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.arc(sx(p.x), sy(p.y), p.r, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 精子
+  if (spermAlpha < 1) ctx.globalAlpha = spermAlpha;
+  for(const s of sperm){
+    const px = sx(s.x), py = sy(s.y);
+    if (px<-80||px>W+80||py<-80||py>H+80) continue;
+    const ang = Math.atan2(player.y-s.y, player.x-s.x);
+    ctx.save();
+    ctx.translate(px,py); ctx.rotate(ang);
+    const kind = s.kind;
+    const isKiller = (G.state==="fert" && s===G.killer);
+    if (isKiller) ctx.scale(1.65, 1.65);
+    const R = s.r;
+    const tailLen = kind==="swift" ? 5 : (kind==="brute" ? 10 : (kind==="zigzag" ? 9 : 7));
+    const tailAmp = kind==="zigzag" ? 11 : (kind==="swift" ? 3 : 5);
+    ctx.strokeStyle = "hsla("+s.hue+",85%,72%,.9)";
+    ctx.lineWidth = s.elite ? 3 : (kind==="brute" ? 3 : 2);
+    ctx.shadowColor = "hsl("+s.hue+",85%,60%)"; ctx.shadowBlur = isKiller ? 26 : 10;
+    ctx.beginPath();
+    ctx.moveTo(-R, 0);
+    for(let t2=1;t2<=6;t2++){
+      const tx = -R - t2*tailLen;
+      const ty = Math.sin(s.wob + t2*0.9)*tailAmp*(t2/3);
+      ctx.lineTo(tx,ty);
+    }
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    const grad = ctx.createRadialGradient(R*0.2,-R*0.2,1, 0,0,R*1.35);
+    grad.addColorStop(0,"hsl("+s.hue+",95%,88%)");
+    grad.addColorStop(1,"hsl("+s.hue+",80%,"+(s.elite?42:56)+"%)");
+    ctx.fillStyle = grad;
+
+    // 所有精子保持“椭圆头 + 尾巴”，特殊种类只在头上做改造
+    const hw = kind==="swift" ? R*1.5 : (kind==="brute" ? R*1.35 : R*1.2);
+    const hh = kind==="swift" ? R*0.82 : (kind==="brute" ? R*1.12 : R);
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.ellipse(0, 0, hw, hh, 0, 0, TAU); ctx.fill();
+    ctx.strokeStyle = "hsla("+s.hue+",85%,78%,.75)"; ctx.lineWidth = 1.4; ctx.stroke();
+
+    if (kind === "swift"){
+      // 快游精：流线型头 + 侧鳍 + 速度线
+      ctx.fillStyle = "rgba(210,250,255,.7)";
+      ctx.beginPath(); ctx.moveTo(-hw*0.2,-hh*0.6); ctx.lineTo(-hw*0.75,-hh*1.45); ctx.lineTo(-hw*0.5,-hh*0.25); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-hw*0.2, hh*0.6); ctx.lineTo(-hw*0.75, hh*1.45); ctx.lineTo(-hw*0.5, hh*0.25); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = "rgba(170,245,255,.55)"; ctx.lineWidth = 1.5;
+      for(let i=0;i<3;i++){ const yy = -hh*0.55 + i*hh*0.55; ctx.beginPath(); ctx.moveTo(-hw*1.2, yy); ctx.lineTo(-hw*2.3, yy); ctx.stroke(); }
+    } else if (kind === "zigzag"){
+      // 蛇形精：头上锯齿纹路（尾巴本来就是波浪形）
+      ctx.strokeStyle = "rgba(190,255,190,.9)"; ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-hw*0.65,-hh*0.45); ctx.lineTo(-hw*0.1,0); ctx.lineTo(-hw*0.65,hh*0.45);
+      ctx.lineTo(hw*0.05,0); ctx.lineTo(-hw*0.45,-hh*0.45);
+      ctx.stroke();
+    } else if (kind === "splitter"){
+      // 分裂精：头部后侧长出芽胞
+      ctx.fillStyle = "hsl("+s.hue+",80%,68%)";
+      ctx.beginPath(); ctx.ellipse(-hw*0.85, hh*0.55, R*0.55, R*0.42, 0.35, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.ellipse(-hw*0.85, hh*0.55, R*0.55, R*0.42, 0.35, 0, TAU); ctx.stroke();
+    } else if (kind === "dasher"){
+      // 冲刺精：头部前端的撞角 + 侧鳍
+      ctx.fillStyle = "rgba(255,190,110,.85)";
+      ctx.beginPath(); ctx.moveTo(hw*1.05,0); ctx.lineTo(hw*0.45,-hh*0.55); ctx.lineTo(hw*0.45,hh*0.55); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-hw*0.25,-hh*0.7); ctx.lineTo(-hw*0.9,-hh*1.5); ctx.lineTo(-hw*0.55,-hh*0.25); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-hw*0.25, hh*0.7); ctx.lineTo(-hw*0.9, hh*1.5); ctx.lineTo(-hw*0.55, hh*0.25); ctx.closePath(); ctx.fill();
+    } else if (kind === "armored"){
+      // 装甲精：头上覆盖六边形甲片
+      ctx.strokeStyle = "#dff1ff"; ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      for(let i=0;i<6;i++){
+        const a = i*TAU/6 + Math.PI/6;
+        const xx = Math.cos(a)*R*1.5, yy = Math.sin(a)*R*1.5;
+        if (i===0) ctx.moveTo(xx,yy); else ctx.lineTo(xx,yy);
+      }
+      ctx.closePath(); ctx.stroke();
+      ctx.strokeStyle = "rgba(120,170,220,.75)"; ctx.lineWidth = 1.1;
+      ctx.beginPath(); ctx.moveTo(-R*0.7,-R*0.7); ctx.lineTo(R*1.0,-R*0.1); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-R*0.7, R*0.7); ctx.lineTo(R*1.0, R*0.1); ctx.stroke();
+      ctx.fillStyle = "rgba(255,255,255,.8)";
+      for(let i=0;i<4;i++){ const a=i*TAU/4+0.6; ctx.beginPath(); ctx.arc(Math.cos(a)*R*1.15, Math.sin(a)*R*1.15, 1.5, 0, TAU); ctx.fill(); }
+    } else if (kind === "brute"){
+      // 巨无霸：大头上长角 + 疣
+      ctx.fillStyle = "#ffd0c0";
+      ctx.beginPath(); ctx.moveTo(-hw*0.3,-hh*0.85); ctx.lineTo(-hw*0.65,-hh*1.6); ctx.lineTo(-hw*0.05,-hh*1.05); ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(-hw*0.3, hh*0.85); ctx.lineTo(-hw*0.65, hh*1.6); ctx.lineTo(-hw*0.05, hh*1.05); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,180,180,.5)";
+      for(let i=0;i<5;i++){ const a=i*TAU/5+0.3; ctx.beginPath(); ctx.arc(Math.cos(a)*hw*0.75, Math.sin(a)*hh*0.6, 2.4, 0, TAU); ctx.fill(); }
+    } else if (kind === "bomber"){
+      // 自爆精：头上接引信 + 警示带
+      ctx.strokeStyle = "#c9a06a"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(-hw*0.55,-hh*0.75); ctx.quadraticCurveTo(-hw*1.1,-hh*1.5,-hw*0.45,-hh*1.8); ctx.stroke();
+      const spark = 0.5 + 0.5*Math.sin(G.time*18);
+      ctx.fillStyle = "rgba(255,240,150,"+spark+")";
+      ctx.beginPath(); ctx.arc(-hw*0.45,-hh*1.8, R*0.24*spark, 0, TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(255,138,59,.8)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-hw*0.9, 0); ctx.lineTo(hw*0.9, 0); ctx.stroke();
+    } else if (kind === "toxic"){
+      // 毒液精：头膜周围的小刺 + 气泡
+      ctx.fillStyle = "rgba(200,255,130,.75)";
+      for(let i=0;i<6;i++){
+        const a = i*TAU/6 + 0.25;
+        const x1 = Math.cos(a)*hw*0.95, y1 = Math.sin(a)*hh*0.95;
+        const x2 = Math.cos(a)*(hw*1.35), y2 = Math.sin(a)*(hh*1.35);
+        ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.lineTo(Math.cos(a+0.18)*hw*0.95, Math.sin(a+0.18)*hh*0.95); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = "rgba(220,255,150,.55)";
+      for(let i=0;i<3;i++){ const a=G.time*2+i*TAU/3; ctx.beginPath(); ctx.arc(Math.cos(a)*hw*0.55, Math.sin(a)*hh*0.55, 2.2, 0, TAU); ctx.fill(); }
+    }
+
+    // 所有精子都保留眼睛（装甲精是面罩里的光点）
+    if (kind === "armored"){
+      ctx.fillStyle = "rgba(10,25,40,.9)";
+      ctx.fillRect(hw*0.05, -hh*0.32, hw*0.5, hh*0.64);
+    }
+    ctx.fillStyle = kind==="armored" ? "#d8f6ff" : "#1a1026";
+    ctx.beginPath(); ctx.arc(hw*0.45, -hh*0.32, R*0.16, 0, TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(hw*0.45,  hh*0.32, R*0.16, 0, TAU); ctx.fill();    if (s.elite){
+      ctx.strokeStyle="rgba(255,215,110,.8)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(0,0,R*1.7,0,TAU); ctx.stroke();
+      ctx.fillStyle = "#ffd36e";
+      for(let i=-1;i<=1;i++){
+        ctx.beginPath();
+        ctx.moveTo(i*R*0.5 - R*0.16, -R*1.5);
+        ctx.lineTo(i*R*0.5, -R*1.95);
+        ctx.lineTo(i*R*0.5 + R*0.16, -R*1.5);
+        ctx.closePath(); ctx.fill();
+      }
+    }
+    if (isKiller){
+      ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0,0,R*1.95,0,TAU); ctx.stroke();
+    }
+    if (s.slowT > 0){
+      ctx.strokeStyle="rgba(150,230,255,.85)"; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(0,0,s.r*1.4,0,TAU); ctx.stroke();
+    }
+    if (s.weakT > 0){
+      ctx.fillStyle = "rgba(190,240,255,.2)";
+      ctx.beginPath(); ctx.arc(0,0,s.r*1.45,0,TAU); ctx.fill();
+      ctx.strokeStyle = "rgba(235,252,255,.9)"; ctx.lineWidth = 1.5;
+      for(let k=0;k<3;k++){
+        const a = G.time*1.5 + k*TAU/3;
+        ctx.beginPath();
+        ctx.moveTo(Math.cos(a)*s.r*0.6, Math.sin(a)*s.r*0.6);
+        ctx.lineTo(Math.cos(a+0.3)*s.r*1.5, Math.sin(a+0.3)*s.r*1.5);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+    if (s.hp < s.maxHp){
+      const w = s.r*2.4;
+      ctx.fillStyle="rgba(0,0,0,.5)"; ctx.fillRect(px-w/2, py-s.r-10, w, 3);
+      ctx.fillStyle="#ff5f8f"; ctx.fillRect(px-w/2, py-s.r-10, w*Math.max(0,s.hp/s.maxHp), 3);
+    }
+  }
+  ctx.globalAlpha = 1;
+
+  // BOSS
+  if (boss && !hideHostile){ drawBoss(boss); drawBossArrow(); }
+  // 敌方弹幕
+  if (!hideHostile) for(const e of ebullets){
+    const px=sx(e.x), py=sy(e.y);
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, e.life/0.4);
+    ctx.shadowColor = e.col; ctx.shadowBlur = 16;
+    const g = ctx.createRadialGradient(px,py,1, px,py,e.r);
+    g.addColorStop(0,"#ffffff"); g.addColorStop(.35,e.col); g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px,py,e.r,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  // 子弹
+  for(const b of bullets){
+    const px=sx(b.x), py=sy(b.y);
+    const spd = Math.hypot(b.vx,b.vy) || 1;
+    const ux = b.vx/spd, uy = b.vy/spd;
+    ctx.save();
+    ctx.shadowColor = b.col; ctx.shadowBlur = 16;
+    // 拖尾
+    const tl = b.kind==="sniper" ? 120 : (b.kind==="pellet" ? 22 : 36);
+    if (b.kind==="pellet"){
+      ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = b.col; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px-ux*tl, py-uy*tl); ctx.stroke();
+    } else {
+      const tg = ctx.createLinearGradient(px,py,px-ux*tl,py-uy*tl);
+      tg.addColorStop(0, b.col); tg.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.globalAlpha = 0.55;
+      ctx.strokeStyle = tg; ctx.lineWidth = b.kind==="sniper" ? 7 : 3;
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px-ux*tl, py-uy*tl); ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (b.kind==="sniper"){
+      // 贯穿弹：白热长钉 + 光尾
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(px-ux*78, py-uy*78); ctx.lineTo(px,py); ctx.stroke();
+      ctx.fillStyle = "#e8f4ff";
+      ctx.beginPath(); ctx.arc(px,py,4,0,TAU); ctx.fill();
+      ctx.strokeStyle = b.col; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(px,py,9,0,TAU); ctx.stroke();
+    } else if (b.kind==="grenade"){
+      ctx.translate(px,py);
+      ctx.rotate(b.life*10);
+      ctx.fillStyle = "#2b2118"; ctx.beginPath(); ctx.arc(0,0,9,0,TAU); ctx.fill();
+      ctx.fillStyle = "#ffb347"; ctx.beginPath(); ctx.arc(0,0,5.5,0,TAU); ctx.fill();
+      ctx.strokeStyle = "#ffe9a8"; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(0,0,12,0,TAU); ctx.stroke();
+      ctx.globalAlpha = 0.5 + 0.5*Math.sin(b.life*30);
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(0,-11,2,0,TAU); ctx.fill();
+    } else if (b.kind==="pellet"){
+      ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(px,py); ctx.lineTo(px-ux*14, py-uy*14); ctx.stroke();
+      ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(px,py,3,0,TAU); ctx.fill();
+    } else if (b.kind==="frost"){
+      ctx.translate(px,py);
+      ctx.rotate(Math.atan2(b.vy,b.vx));
+      ctx.fillStyle = "#e6fbff";
+      ctx.beginPath(); ctx.moveTo(11,0); ctx.lineTo(0,4); ctx.lineTo(-7,0); ctx.lineTo(0,-4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = b.col; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(0,0,2,0,TAU); ctx.fill();
+    } else {
+      // 追踪弹 / 飞弹
+      const ang = Math.atan2(b.vy,b.vx);
+      ctx.translate(px,py);
+      ctx.rotate(ang);
+      ctx.fillStyle = "#fff7d9";
+      ctx.beginPath(); ctx.ellipse(0,0,8,4,0,0,TAU); ctx.fill();
+      ctx.fillStyle = b.col;
+      ctx.beginPath(); ctx.ellipse(-7,0,6,3,0,0,TAU); ctx.fill();
+      ctx.fillStyle = "#ffb347";
+      ctx.beginPath(); ctx.moveTo(-11,0); ctx.lineTo(-18,3); ctx.lineTo(-18,-3); ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 光束
+  if (!hideHostile) for(const bm of beams){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, bm.life/bm.maxLife);
+    const ex = sx(bm.x + Math.cos(bm.a)*bm.len), ey = sy(bm.y + Math.sin(bm.a)*bm.len);
+    ctx.strokeStyle = bm.col; ctx.lineWidth = 12; ctx.shadowColor = bm.col; ctx.shadowBlur = 30;
+    ctx.beginPath(); ctx.moveTo(sx(bm.x), sy(bm.y)); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(sx(bm.x), sy(bm.y)); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.restore();
+  }
+  // 闪电
+  for(const a of arcs){
+    ctx.save();
+    const k = Math.max(0, a.life/a.maxLife);
+    ctx.globalAlpha = k;
+    const path = ()=>{
+      ctx.beginPath();
+      ctx.moveTo(sx(a.pts[0].x), sy(a.pts[0].y));
+      for(let i=1;i<a.pts.length;i++){
+        const p0 = a.pts[i-1], p1 = a.pts[i];
+        const mx = (p0.x+p1.x)/2 + rand(-16,16);
+        const my = (p0.y+p1.y)/2 + rand(-16,16);
+        ctx.quadraticCurveTo(sx(mx), sy(my), sx(p1.x), sy(p1.y));
+      }
+    };
+    // 外层彩色辉光
+    ctx.strokeStyle = "#7af0ff"; ctx.lineWidth = 7;
+    ctx.shadowColor = "#7af0ff"; ctx.shadowBlur = 28;
+    path(); ctx.stroke();
+    // 白热内芯
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.2;
+    ctx.shadowColor = "#ffffff"; ctx.shadowBlur = 12;
+    path(); ctx.stroke();
+    // 分叉电弧
+    ctx.strokeStyle = "rgba(201,246,255,.85)"; ctx.lineWidth = 1.2;
+    ctx.shadowBlur = 8;
+    for(let i=1;i<a.pts.length;i++){
+      const p0 = sx(a.pts[i-1].x), q0 = sy(a.pts[i-1].y);
+      const p1 = sx(a.pts[i].x), q1 = sy(a.pts[i].y);
+      const mx = (p0+p1)/2, my = (q0+q1)/2;
+      if (Math.abs(p1-p0)+Math.abs(q1-q0) > 30){
+        ctx.beginPath(); ctx.moveTo(mx,my);
+        ctx.lineTo(mx + rand(-46,46), my + rand(-46,46));
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+  // 爆炸
+  for(const b of booms){
+    const px=sx(b.x), py=sy(b.y);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, b.life/b.maxLife) * 0.8;
+    const g = ctx.createRadialGradient(px,py,2,px,py,b.r);
+    g.addColorStop(0,"#ffffff"); g.addColorStop(.4,b.col); g.addColorStop(1,"rgba(0,0,0,0)");
+    ctx.globalAlpha = Math.max(0, b.life/b.maxLife) * 0.3;
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(px,py,b.r,0,TAU); ctx.fill();
+    ctx.globalAlpha = Math.max(0, b.life/b.maxLife) * 0.9;
+    ctx.strokeStyle = b.col; ctx.lineWidth = 6; ctx.shadowColor = b.col; ctx.shadowBlur = 26;
+    ctx.beginPath(); ctx.arc(px,py,b.r,0,TAU); ctx.stroke();
+    ctx.globalAlpha = Math.max(0, b.life/b.maxLife);
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.arc(px,py,b.r*0.72,0,TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // 冲击波
+  for(const s of shocks){
+    const k = 1 - s.life/s.maxLife;
+    const px = sx(s.x), py = sy(s.y);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, (1-k)) * 0.9;
+    ctx.strokeStyle = s.col; ctx.lineWidth = s.width * (1-k*0.55);
+    ctx.shadowColor = s.col; ctx.shadowBlur = 26;
+    ctx.beginPath(); ctx.arc(px, py, Math.max(1, s.maxR*k), 0, TAU); ctx.stroke();
+    ctx.globalAlpha *= 0.55;
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(px, py, Math.max(1, s.maxR*k*0.9), 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  // 环绕光球
+  if (hasSec("orb") && G.suppressT <= 0){
+    ctx.save();
+    ctx.globalAlpha = 0.14;
+    ctx.strokeStyle = "#ffd36e"; ctx.lineWidth = 1;
+    ctx.setLineDash([4,12]);
+    ctx.beginPath(); ctx.arc(W/2, H/2, 95, 0, TAU); ctx.stroke();
+    ctx.restore();
+  }
+  for(const o of orbs){
+    const px=sx(o.x), py=sy(o.y);
+    ctx.save();
+    ctx.shadowColor="#ffd36e"; ctx.shadowBlur=18;
+    const g = ctx.createRadialGradient(px,py,1,px,py,12);
+    g.addColorStop(0,"#fff7d9"); g.addColorStop(1,"rgba(255,211,110,.1)");
+    ctx.fillStyle=g;
+    ctx.beginPath(); ctx.arc(px,py,12,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  // 酸雾 / 修复光环 / 尖刺 / 激光
+  if (hasSec("acid") && G.suppressT <= 0){
+    ctx.save();
+    ctx.globalAlpha = 0.18 + 0.05*Math.sin(G.time*5);
+    const g = ctx.createRadialGradient(W/2,H/2,10, W/2,H/2,120);
+    g.addColorStop(0,"rgba(160,255,120,.8)"); g.addColorStop(1,"rgba(60,120,40,0)");
+    ctx.fillStyle = g;
+    ctx.beginPath(); ctx.arc(W/2,H/2,120,0,TAU); ctx.fill();
+    ctx.restore();
+  }
+  if (hasSec("heal") && G.suppressT <= 0){
+    ctx.save();
+    ctx.globalAlpha = 0.25 + 0.1*Math.sin(G.time*4);
+    ctx.strokeStyle = "#7affc4"; ctx.lineWidth = 2; ctx.shadowColor="#7affc4"; ctx.shadowBlur=14;
+    ctx.beginPath(); ctx.arc(W/2,H/2,player.r+30,0,TAU); ctx.stroke();
+    for(let i=0;i<5;i++){
+      const a = G.time*1.1 + i*TAU/5;
+      const d = player.r + 42 + Math.sin(G.time*2+i)*8;
+      ctx.fillStyle = "rgba(122,255,196,.8)";
+      ctx.beginPath(); ctx.arc(W/2+Math.cos(a)*d, H/2+Math.sin(a)*d, 2.5, 0, TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (hasSec("thorn") && G.suppressT <= 0){
+    ctx.save();
+    ctx.globalAlpha = 0.35 + 0.1*Math.sin(G.time*6);
+    ctx.strokeStyle = "#ff7a9c"; ctx.lineWidth = 3; ctx.shadowColor = "#ff7a9c"; ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.arc(W/2,H/2,62,0,TAU); ctx.stroke();
+    for(let i=0;i<12;i++){
+      const a = G.time*0.8 + i/12*TAU;
+      ctx.fillStyle="#ffb3c6";
+      ctx.beginPath(); ctx.arc(W/2+Math.cos(a)*62, H/2+Math.sin(a)*62, 3,0,TAU); ctx.fill();
+    }
+    ctx.restore();
+  }
+  if (G.laserEnd && G.suppressT <= 0){
+    const ex = sx(G.laserEnd.x), ey = sy(G.laserEnd.y);
+    const pulse = 1 + 0.22*Math.sin(G.time*22);
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.globalAlpha = 0.9;
+    ctx.strokeStyle = "#ff5f8f"; ctx.lineWidth = 14*pulse; ctx.shadowColor="#ff5f8f"; ctx.shadowBlur=34;
+    ctx.beginPath(); ctx.moveTo(W/2,H/2); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = "#ffb3c9"; ctx.lineWidth = 7*pulse; ctx.shadowBlur = 18;
+    ctx.beginPath(); ctx.moveTo(W/2,H/2); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 2.5*pulse; ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.moveTo(W/2,H/2); ctx.lineTo(ex, ey); ctx.stroke();
+    // 命中点爆闪
+    const ig = ctx.createRadialGradient(ex,ey,1,ex,ey,26);
+    ig.addColorStop(0,"#ffffff"); ig.addColorStop(.35,"#ff8fb0"); ig.addColorStop(1,"rgba(255,95,143,0)");
+    ctx.fillStyle = ig; ctx.globalAlpha = 0.9;
+    ctx.beginPath(); ctx.arc(ex,ey,26*pulse,0,TAU); ctx.fill();
+    ctx.strokeStyle = "#ffd0dd"; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ex,ey,18*pulse,0,TAU); ctx.stroke();
+    ctx.restore();
+  }
+
+  // 卵子
+  {
+    const px = W/2 + shX*0.3, py = H/2 + shY*0.3;
+    const fert = (G.state==="fert" || G.state==="over" || G.state==="win") && G.fertGold;
+    const win = (G.state==="win");
+    let pulse = 1 + Math.sin(G.time*3)*0.03;
+    if (fert){
+      const ht = G.fertT - 1.6;
+      const beat = Math.exp(-ht*0.25) * (Math.sin(ht*7)>0 ? 1 : 0.4);
+      pulse += 0.08*beat + 0.03*Math.sin(G.time*2);
+    }
+    ctx.save();
+    if (fert){
+      ctx.shadowColor="#ffd36e"; ctx.shadowBlur=70;
+      const g = ctx.createRadialGradient(px-8,py-10,4, px,py,player.r*pulse);
+      g.addColorStop(0,"#fffdf2"); g.addColorStop(.55,"#ffe9a8"); g.addColorStop(1,"#ffb347");
+      ctx.fillStyle=g;
+    } else if (win){
+      ctx.shadowColor="#7affc4"; ctx.shadowBlur=60;
+      const g = ctx.createRadialGradient(px-8,py-10,4, px,py,player.r*pulse);
+      g.addColorStop(0,"#fffdf2"); g.addColorStop(.55,"#d6ffe9"); g.addColorStop(1,"#7affc4");
+      ctx.fillStyle=g;
+    } else {
+      ctx.shadowColor="#ff9ad5"; ctx.shadowBlur=46;
+      const g = ctx.createRadialGradient(px-8,py-10,4, px,py,player.r*pulse);
+      g.addColorStop(0,"#fff3f8"); g.addColorStop(.55,"#ffc9e2"); g.addColorStop(1,"#ff7ab8");
+      ctx.fillStyle=g;
+    }
+    ctx.beginPath(); ctx.arc(px,py,player.r*pulse,0,TAU); ctx.fill();
+    ctx.shadowBlur=0;
+    if (fert){
+      const nt = Math.min(1, Math.max(0,(G.fertT-1.4)/1.2));
+      const nx = px + (1-nt)*player.r*0.9, ny = py - (1-nt)*player.r*0.5;
+      ctx.fillStyle="rgba(255,255,255,.85)";
+      ctx.beginPath(); ctx.arc(nx,ny, player.r*0.34*(0.6+0.4*nt), 0, TAU); ctx.fill();
+    }
+    if (win){
+      ctx.strokeStyle = "#7affc4"; ctx.lineWidth = 3; ctx.shadowColor="#7affc4"; ctx.shadowBlur=24;
+      for(let k=0;k<3;k++){
+        const a = G.winT*0.8 + k*TAU/3;
+        ctx.beginPath(); ctx.arc(px,py,player.r+16+k*9, a, a+2.1); ctx.stroke();
+      }
+    }
+    ctx.fillStyle="rgba(255,255,255,.75)";
+    ctx.beginPath(); ctx.ellipse(px-9,py-11,6,4,-0.6,0,TAU); ctx.fill();
+    const fx = player.faceX*3, fy = player.faceY*3;
+    ctx.fillStyle="#5b2a44";
+    ctx.beginPath(); ctx.arc(px-8+fx, py-3+fy, 3.4,0,TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(px+8+fx, py-3+fy, 3.4,0,TAU); ctx.fill();
+    ctx.fillStyle="rgba(255,120,160,.5)";
+    ctx.beginPath(); ctx.arc(px-13+fx*0.5, py+5+fy*0.5, 4,0,TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(px+13+fx*0.5, py+5+fy*0.5, 4,0,TAU); ctx.fill();
+    // 冲刺弧形体力条
+    if (G.sprintFx > 0 && G.state === "playing"){
+      const ratio = clamp(G.stam/G.stamMax, 0, 1);
+      const R = player.r + 16;
+      ctx.lineCap = "round"; ctx.lineWidth = 6;
+      ctx.strokeStyle = "rgba(255,255,255,.12)";
+      ctx.beginPath(); ctx.arc(px,py,R,0,TAU); ctx.stroke();
+      const col = G.exhausted ? "#ff5f8f" : (ratio > 0.5 ? "#7af0ff" : (ratio > 0.22 ? "#ffd36e" : "#ff5f8f"));
+      ctx.strokeStyle = col; ctx.shadowColor = col; ctx.shadowBlur = 16;
+      ctx.beginPath(); ctx.arc(px,py,R,-Math.PI/2, -Math.PI/2 + TAU*Math.max(0.015,ratio)); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  if (flashA > 0){
+    ctx.save();
+    const fg = ctx.createRadialGradient(W/2,H/2,10, W/2,H/2, Math.max(W,H)*0.7);
+    fg.addColorStop(0,"rgba(255,252,235,"+flashA+")");
+    fg.addColorStop(1,"rgba(255,240,200,"+(flashA*0.85)+")");
+    ctx.fillStyle = fg; ctx.fillRect(0,0,W,H);
+    ctx.restore();
+  }
+
+  // 粒子
+  for(const p of particles){
+    ctx.globalAlpha = Math.max(0,p.life/p.maxLife);
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(sx(p.x),sy(p.y),p.size,0,TAU); ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // 漂浮文字
+  for(const f of floaters){
+    ctx.save();
+    ctx.globalAlpha = Math.max(0,f.life);
+    ctx.fillStyle=f.color; ctx.font="bold 15px sans-serif"; ctx.textAlign="center";
+    ctx.fillText(f.text, sx(f.x), sy(f.y));
+    ctx.restore();
+  }
+  // 气泡
+  for(const s of sperm){
+    if (!s.bubble) continue;
+    const px = sx(s.x), py = sy(s.y) - s.r - 4;
+    if (px<-120||px>W+120||py<-60||py>H+60) continue;
+    drawBubble(px, py, s.bubble.text, Math.min(1, s.bubble.life/0.5));
+  }
+  if (boss && boss.bubble && !hideHostile){
+    drawBubble(sx(boss.x), sy(boss.y) - boss.r - 12, boss.bubble.text, Math.min(1, boss.bubble.life/0.5));
+  }
+  for(const b of floatBubbles) drawBubble(sx(b.x), sy(b.y), b.text, Math.min(1, b.life/0.6));
+
+  // 鼠标准星与瞄准线
+  if (G.state === "playing"){
+    const mcol = MAIN[G.main].col;
+    ctx.save();
+    ctx.globalAlpha = 0.18;
+    ctx.strokeStyle = mcol; ctx.lineWidth = 1;
+    ctx.setLineDash([5,8]);
+    ctx.beginPath(); ctx.moveTo(W/2, H/2); ctx.lineTo(mouse.x, mouse.y); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.globalAlpha = 0.85;
+    ctx.strokeStyle = mcol; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 9, 0, TAU); ctx.stroke();
+    ctx.fillStyle = mcol;
+    ctx.beginPath(); ctx.arc(mouse.x, mouse.y, 2.2, 0, TAU); ctx.fill();
+    ctx.restore();
+  }
+
+  if (G.state === "virus") drawVirusScene();
+
+  if (G.banner){
+    const b = G.banner;
+    const k = Math.min(1, b.t/0.5) * Math.min(1, (b.max-b.t)/0.25);
+    ctx.save();
+    ctx.globalAlpha = k;
+    ctx.textAlign="center";
+    ctx.font = "bold 30px 'Microsoft YaHei', sans-serif";
+    ctx.shadowColor="#ff7ad9"; ctx.shadowBlur=26;
+    ctx.fillStyle="#fff";
+    ctx.fillText(b.title, W/2, H*0.28);
+    ctx.font = "14px 'Microsoft YaHei', sans-serif";
+    ctx.fillStyle="#ffd36e"; ctx.shadowBlur=12;
+    ctx.fillText(b.sub, W/2, H*0.28 + 28);
+    ctx.restore();
+  }
+
+  // 高危 BOSS 的恐怖氛围
+  if (boss && boss.high && G.state === "playing") drawBossAtmosphere(boss);
+  // 全屏闪光（在 HUD 之下，不糊 UI）
+  for(const f of flashes){
+    ctx.save();
+    ctx.globalAlpha = f.alpha * Math.max(0, f.life/f.maxLife);
+    ctx.fillStyle = f.col;
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+  }
+
+  if (G.state==="playing" || G.state==="cardselect") drawHUD();
+}
+
+/* ================= HUD ================= */
+function drawHUD(){
+  const bw = 230;
+  ctx.fillStyle="rgba(0,0,0,.45)"; roundRect(16,16,bw,16,8); ctx.fill();
+  const hpGrad = ctx.createLinearGradient(16,0,16+bw,0);
+  hpGrad.addColorStop(0,"#ff5f8f"); hpGrad.addColorStop(1,"#ffa4c3");
+  ctx.fillStyle=hpGrad; roundRect(16,16,bw*clamp(player.hp/player.maxHp,0,1),16,8); ctx.fill();
+  ctx.strokeStyle="rgba(255,255,255,.25)"; ctx.lineWidth=1; roundStroke(16,16,bw,16,8);
+
+  ctx.fillStyle="rgba(0,0,0,.45)"; roundRect(16,38,bw,8,4); ctx.fill();
+  ctx.fillStyle="#7af0ff"; roundRect(16,38,bw*clamp(G.xp/G.xpNeed,0,1),8,4); ctx.fill();
+  ctx.fillStyle="#cfeaff"; ctx.font="bold 13px sans-serif"; ctx.textAlign="left";
+  ctx.fillText("Lv."+G.level+"　击杀 "+G.kills+"　存活 "+G.time.toFixed(0)+"s　HP "+Math.ceil(player.hp)+"/"+Math.ceil(player.maxHp), 16, 62);
+
+  // 关卡
+  ctx.textAlign="center";
+  const isBoss = isBossStage(G.stage);
+  if (isBoss){
+    const bwd = Math.min(560, W-120);
+    const bx = W/2 - bwd/2, by = 32;
+    ctx.fillStyle="#ffd36e"; ctx.font="bold 15px sans-serif";
+    ctx.fillText(G.challenge ? "BOSS 挑战 · " + BOSSES[G.challengeBoss].name : "第 "+G.stage+" 关　◆ BOSS：" + (boss ? boss.def.name : "已消灭"), W/2, 24);
+    ctx.fillStyle="rgba(0,0,0,.55)"; roundRect(bx,by,bwd,16,8); ctx.fill();
+    if (boss){
+      const pc = PHASE_COLORS[(boss.phase-1) % PHASE_COLORS.length];
+      const bg2 = ctx.createLinearGradient(bx,0,bx+bwd,0);
+      bg2.addColorStop(0,pc[0]); bg2.addColorStop(1,pc[1]);
+      ctx.fillStyle=bg2; roundRect(bx,by,bwd*clamp(boss.hp/boss.maxHp,0,1),16,8); ctx.fill();
+      if (boss.shield > 0){
+        ctx.fillStyle="rgba(255,255,255,.85)";
+        ctx.fillRect(bx+2, by+18, (bwd-4)*clamp(boss.shield/boss.shieldMax,0,1), 4);
+      }
+      // 血条指示：每条血条一个小色块，颜色各不相同
+      const pipW = 40, pipH = 6, pipGap = 6;
+      const totalW = boss.phaseMax*pipW + (boss.phaseMax-1)*pipGap;
+      const startX = W/2 - totalW/2;
+      for(let i=1;i<=boss.phaseMax;i++){
+        const c = PHASE_COLORS[(i-1) % PHASE_COLORS.length];
+        ctx.globalAlpha = i === boss.phase ? 1 : (i < boss.phase ? 0.4 : 0.6);
+        ctx.fillStyle = c[1];
+        roundRect(startX + (i-1)*(pipW+pipGap), by+31, pipW, pipH, 2); ctx.fill();
+        ctx.globalAlpha = 1;
+        if (i === boss.phase){
+          ctx.strokeStyle="#ffffff"; ctx.lineWidth=1;
+          roundStroke(startX + (i-1)*(pipW+pipGap), by+31, pipW, pipH, 2);
+        }
+      }
+    }
+    ctx.strokeStyle="rgba(255,255,255,.3)"; ctx.lineWidth=1; roundStroke(bx,by,bwd,16,8);
+    ctx.fillStyle="#ffd7e6"; ctx.font="12px 'Microsoft YaHei',sans-serif";
+    const sev = boss ? (bossIndexForStage(G.stage)+1) : 0;
+    const phaseText = boss ? "　·　血条 " + boss.phase + "/" + boss.phaseMax : "";
+    const sevText = boss
+      ? "第 "+sev+" / 10 号病原体"+phaseText+(boss.high?"　·　⚠ 高危":"")+(boss.raged?"　·　⚡ 狂暴":"")+"　·　击败它才能过关　·　已战 "+Math.floor(G.stageT)+"s"
+      : "BOSS 已消灭";
+    ctx.fillText(sevText, W/2, by+46);
+  } else {
+    const tw = 300;
+    ctx.fillStyle="#ffd36e"; ctx.font="bold 15px sans-serif";
+    ctx.fillText("第 "+G.stage+" 关", W/2, 24);
+    ctx.fillStyle="rgba(0,0,0,.45)"; roundRect(W/2-tw/2, 32, tw, 7, 4); ctx.fill();
+    const prog = clamp(G.stageT/G.stageTime, 0, 1);
+    const sg = ctx.createLinearGradient(W/2-tw/2,0,W/2+tw/2,0);
+    sg.addColorStop(0,"#ffd36e"); sg.addColorStop(1,"#ff7ad9");
+    ctx.fillStyle=sg; roundRect(W/2-tw/2, 32, tw*prog, 7, 4); ctx.fill();
+    ctx.fillStyle="#e8dcff"; ctx.font="11px sans-serif";
+    ctx.fillText("下一关 "+Math.max(0,Math.ceil(G.stageT))+"s", W/2, 52);
+  }
+
+  if (G.suppressT > 0){
+    ctx.save();
+    ctx.globalAlpha = 0.6 + 0.4*Math.sin(G.time*12);
+    ctx.fillStyle="#ff5f8f"; ctx.font="bold 16px 'Microsoft YaHei',sans-serif"; ctx.textAlign="center";
+    ctx.fillText("⚠ 免疫抑制：副武器失灵 "+G.suppressT.toFixed(1)+"s", W/2, H-150);
+    ctx.restore();
+  }
+
+  // 大招
+  const ready = G.ultCd<=0;
+  const ux=W/2, uy=H-52, ur=27;
+  ctx.save();
+  ctx.beginPath(); ctx.arc(ux,uy,ur,0,TAU);
+  ctx.fillStyle="rgba(10,6,20,.7)"; ctx.fill();
+  if(!ready){
+    const maxCd = G.ultMax * up.ultCdMul;
+    ctx.strokeStyle="#ff7ad9"; ctx.lineWidth=5;
+    ctx.beginPath(); ctx.arc(ux,uy,ur-3,-Math.PI/2, -Math.PI/2 + TAU*(1-G.ultCd/maxCd)); ctx.stroke();
+  } else {
+    ctx.shadowColor="#ffd36e"; ctx.shadowBlur=18;
+    ctx.strokeStyle="#ffd36e"; ctx.lineWidth=4;
+    ctx.beginPath(); ctx.arc(ux,uy,ur-2,0,TAU); ctx.stroke();
+  }
+  ctx.shadowBlur=0;
+  ctx.fillStyle = ready?"#ffd36e":"#8a7fa8";
+  ctx.font="bold 19px sans-serif"; ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.fillText("R", ux, uy+1);
+  ctx.restore();
+  ctx.save();
+  ctx.textAlign="center";
+  ctx.font="11px 'Microsoft YaHei', sans-serif";
+  ctx.fillStyle="rgba(170,155,210,.9)";
+  ctx.fillText(MAIN[G.main].ultName, W/2, H-8);
+  ctx.restore();
+
+  drawWeaponSlots();
+}
+
+function drawWeaponSlots(){
+  slotRects = [];
+  ctx.save();
+  ctx.textBaseline = "middle";
+  const colW = 170, gap = 6, rowH = 27;
+  const mh = 28, my = H - 26 - mh;
+  const mw = colW*2 + gap;
+  // 主武器面板
+  ctx.fillStyle = "rgba(10,6,20,.62)";
+  roundRect(16, my, mw, mh, 9); ctx.fill();
+  ctx.strokeStyle = "rgba(255,211,110,.85)"; ctx.lineWidth = 1.2; roundStroke(16,my,mw,mh,9);
+  ctx.textAlign = "left";
+  ctx.fillStyle = MAIN[G.main].col; ctx.font = "bold 14px sans-serif";
+  ctx.fillText(MAIN[G.main].icon, 28, my+mh/2+1);
+  ctx.fillStyle = "#efe6ff"; ctx.font = "bold 12px 'Microsoft YaHei',sans-serif";
+  ctx.fillText(MAIN[G.main].name, 46, my+mh/2+1);
+  ctx.textAlign = "right"; ctx.fillStyle = "#ffd36e"; ctx.font = "bold 11px sans-serif";
+  ctx.fillText("随等级成长", 16+mw-10, my+mh/2+1);
+
+  // 只显示已装备的副武器槽（空槽不显示）
+  const occ = [];
+  for(let i=0;i<6;i++) if (G.sec[i]) occ.push(i);
+  const rows = Math.ceil(occ.length/2);
+  const slotsH = rows ? rows*rowH + (rows-1)*gap : 0;
+  const baseY = my - 10 - slotsH;
+  occ.forEach((slotIndex, d)=>{
+    const col = d % 2, row = Math.floor(d/2);
+    const x = 16 + col*(colW+gap);
+    const y = baseY + row*(rowH+gap);
+    const w = SEC[G.sec[slotIndex]];
+    slotRects.push({ x, y, w: colW, h: rowH, i: slotIndex });
+    ctx.fillStyle = "rgba(10,6,20,.55)";
+    roundRect(x, y, colW, rowH, 8); ctx.fill();
+    ctx.strokeStyle = "rgba(140,120,200,.6)"; ctx.lineWidth = 1.2; roundStroke(x,y,colW,rowH,8);
+    ctx.textAlign = "center"; ctx.fillStyle = w.col; ctx.font = "bold 13px sans-serif";
+    ctx.fillText(w.icon, x+15, y+rowH/2+1);
+    ctx.textAlign = "left"; ctx.fillStyle = "#efe6ff"; ctx.font = "bold 11px 'Microsoft YaHei',sans-serif";
+    ctx.fillText(w.name, x+28, y+rowH/2+1);
+    ctx.textAlign = "right"; ctx.fillStyle = "rgba(200,190,230,.7)"; ctx.font = "10px sans-serif";
+    ctx.fillText(String(slotIndex+1), x+colW-9, y+rowH/2+1);
+  });
+  ctx.textAlign = "left";
+  ctx.fillStyle = "rgba(160,150,190,.6)"; ctx.font = "10px 'Microsoft YaHei',sans-serif";
+  if (occ.length) ctx.fillText("副武器 "+occ.length+"/6　（选卡阶段可丢弃）", 16, baseY - 14);
+  else ctx.fillText("副武器 0/6　通关奖励里可以拿到", 16, my - 10);
+  ctx.restore();
+}
+
+function roundRect(x,y,w,h,r){
+  if(w<0)w=0;
+  r = Math.min(r, w/2, h/2);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+}
+function roundStroke(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); ctx.stroke(); }
+
+/* ================= 主循环 ================= */
+let lastT = performance.now();
+function loop(t){
+  const dt = Math.min(0.05, (t-lastT)/1000);
+  lastT = t;
+  if (!G.paused){
+    if (G.state==="playing") update(dt);
+    else if (G.state==="fert") updateFert(dt);
+    else if (G.state==="virus") updateVirus(dt);
+  } else {
+    if (G.banner){ /* 暂停时 banner 不流逝 */ }
+  }
+  if (G.state==="win") G.winT += dt;
+  draw();
+  requestAnimationFrame(loop);
+}
+
+/* ================= 开局 ================= */
+function showWeaponSelect(){
+  audioInit();
+  closeCodex();
+  const row = document.getElementById("weaponRow");
+  row.innerHTML = "";
+  Object.keys(MAIN).forEach(id=>{
+    const w = MAIN[id];
+    const el = document.createElement("div");
+    el.className = "wcard";
+    el.innerHTML = '<div class="icon">'+w.icon+'</div>'
+      + '<div class="name">'+w.name+'</div>'
+      + '<div class="desc">'+w.desc+'</div>'
+      + '<div class="ult">大招：<b>'+w.ultName+'</b></div>';
+    el.onclick = ()=>{ audioInit(); sfxCard(); startGame(id); };
+    row.appendChild(el);
+  });
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("over").style.display = "none";
+  document.getElementById("cardOverlay").style.display = "none";
+  document.getElementById("weaponSelect").style.display = "flex";
+}
+
+/* ================= 病毒图鉴 · BOSS 挑战 ================= */
+function setOverButtons(challenge){
+  document.getElementById("retryBtn").textContent = challenge ? "再挑战一次" : "再来一次";
+  document.getElementById("backBtn").style.display = challenge ? "inline-block" : "none";
+}
+function startBossChallenge(idx){
+  idx = clamp(idx|0, 0, BOSSES.length-1);
+  closeCodex();
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("over").style.display = "none";
+  const mainId = shuffleArr(Object.keys(MAIN))[0];
+  startGame(mainId);
+  G.challenge = true;
+  G.challengeBoss = idx;
+  G.level = 15;
+  player.maxHp = 80 + 3*14; player.hp = player.maxHp;
+  G.mainT = 0;
+  G.sec = shuffleArr(Object.keys(SEC)).slice(0,6);
+  G.secT = {};
+  G.stage = (idx+1)*BOSS_EVERY;
+  G.stagesCleared = 0;
+  G.bossDefeated = 0;
+  beginStage();
+  toast("BOSS 挑战 · 随机满配装备");
+}
+function showChallengeResult(win){
+  G.state = "over";
+  G.bossKilled = false;
+  const def = BOSSES[G.challengeBoss] || BOSSES[0];
+  const col = "hsl("+def.hue+",90%,75%)";
+  const title = document.getElementById("overTitle");
+  title.textContent = win ? "✦ BOSS 挑战成功 ✦" : "✦ BOSS 挑战失败 ✦";
+  title.style.fontSize = "40px";
+  document.getElementById("overStory").innerHTML =
+    (win ? "你用随机满配装备击败了 <b style=\"color:"+col+"\">"+def.name+"</b>。"
+         : "你倒在了 <b style=\"color:"+col+"\">"+def.name+"</b> 面前。")
+    + "<br><span style=\"color:#8a7fa8\">主武器随等级 Lv."+G.level+" · 6 件随机副武器 · 这是测试用 BOSS 挑战，不计入主线进度。</span>";
+  const st = document.getElementById("overStats");
+  st.style.fontSize = "15px";
+  st.innerHTML = "存活时间：<b>"+G.time.toFixed(1)+"s</b>　击杀：<b>"+G.kills+"</b>　等级：<b>Lv."+G.level+"</b><br>挑战 BOSS：<b style=\"color:"+col+"\">"+def.name+"</b>";
+  setOverButtons(true);
+  document.getElementById("over").style.display = "flex";
+}
+function backToCodex(){
+  document.getElementById("over").style.display = "none";
+  document.getElementById("menu").style.display = "flex";
+  G.state = "menu";
+  G.challenge = false;
+  openCodex();
+}
+/* ================= 暂停菜单 ================= */
+function pauseStatsHTML(){
+  const m = MAIN[G.main];
+  const dmg = Math.round(m.dmg(G.level) * up.dmgMul);
+  const itv = (m.interval(G.level) * up.fireMul).toFixed(2);
+  const secs = G.sec.filter(Boolean).map(id=>SEC[id].name).join(" / ") || "（空）";
+  const stageLine = G.challenge ? "BOSS 挑战 · " + BOSSES[G.challengeBoss].name : "第 " + G.stage + " 关";
+  const bossLine = boss ? (boss.def.name + " · 血条 " + boss.phase + "/" + boss.phaseMax + " · " + Math.ceil(boss.hp) + "/" + Math.ceil(boss.maxHp)) : "无";
+  return ""
+    + "<div><span class='k'>关卡</span><b>"+stageLine+"</b></div>"
+    + "<div><span class='k'>存活 / 击杀</span><b>"+G.time.toFixed(1)+"s / "+G.kills+"</b></div>"
+    + "<div><span class='k'>等级 / 经验</span><b>Lv."+G.level+"（"+Math.floor(G.xp)+"/"+G.xpNeed+"）</b></div>"
+    + "<div><span class='k'>生命</span><b>"+Math.ceil(player.hp)+" / "+Math.ceil(player.maxHp)+"</b></div>"
+    + "<div><span class='k'>主武器</span><b>"+m.name+"（随等级成长）</b></div>"
+    + "<div><span class='k'>主武器伤害 / 间隔</span><b>"+dmg+" / "+itv+"s</b></div>"
+    + "<div><span class='k'>副武器</span><b>"+secs+"</b></div>"
+    + "<div><span class='k'>冲刺</span><b>体力 "+Math.round(G.stam)+"/"+G.stamMax+" · 恢复 "+G.stamRegen.toFixed(0)+"/s</b></div>"
+    + "<div><span class='k'>伤害加成</span><b>×"+up.dmgMul.toFixed(2)+"</b></div>"
+    + "<div><span class='k'>攻速倍率</span><b>×"+(1/up.fireMul).toFixed(2)+"</b></div>"
+    + "<div><span class='k'>暴击 / 穿透</span><b>"+Math.round(up.crit*100)+"% / +"+up.pierce+"</b></div>"
+    + "<div><span class='k'>受伤加成</span><b>+"+Math.round(up.dmgTaken*100)+"%</b></div>"
+    + "<div><span class='k'>大招</span><b>"+m.ultName+" · 冷却 "+(G.ultMax*up.ultCdMul).toFixed(1)+"s</b></div>"
+    + "<div><span class='k'>BOSS</span><b>"+bossLine+"</b></div>";
+}
+function openPause(){
+  if (G.state !== "playing" || G.pauseOpen) return;
+  G.pauseOpen = true;
+  G.paused = true;
+  document.getElementById("pauseStats").innerHTML = pauseStatsHTML();
+  document.getElementById("pauseOverlay").style.display = "flex";
+}
+function closePause(){
+  G.pauseOpen = false;
+  document.getElementById("pauseOverlay").style.display = "none";
+  if (G.state === "playing") G.paused = false;
+}
+function pauseToMenu(){
+  closePause();
+  G.state = "menu";
+  G.challenge = false;
+  G.paused = false;
+  document.getElementById("menu").style.display = "flex";
+}
+function startGame(mainId){
+  G.main = (mainId && MAIN[mainId]) ? mainId : "missile";
+  G.mainT = 0;
+  G.time=0; G.kills=0; G.level=1; G.xp=0; G.xpNeed=10;
+  G.ultCd=0; G.spawnTimer=0.5; G.shake=0; G.suppressT=0; G.paused=false; G.surged=false; G.surged2=false;
+  G.stage=1; G.stagesCleared=0;
+  G.sec=[null,null,null,null,null,null]; G.secT={}; G.laserEnd=null; G.sprintStacks={}; G.cardBoss=false;
+
+  G.stamMax=100; G.stam=100; G.stamRegen=24; G.sprintDrain=30; G.sprintSpeed=1.7;
+  G.exhausted=false; G.sprintFx=0; G.sprintOn=false;
+  G.bossKilled=false; G.forceClear=false; G.bossDefeated=0;
+  G.lastBossDef=null; G.deathDef=null; G.virusT=0; G.winT=0;
+  G.banner=null; G.fertT=0; G.killer=null; G.fertHit=false; G.fertGold=false; G.challenge=false; G.challengeBoss=0; G.pauseOpen=false; G.fertKind="normal"; G.fertHue=320; G.fertElite=false; G.fertLabel="普通精子";
+  up.dmgMul=1; up.fireMul=1; up.ultCdMul=1; up.xpMul=1; up.crit=0; up.dmgTaken=0; up.pierce=0;
+  player.maxHp=80; player.hp=80; player.speed=235;
+  player.x=0; player.y=0; player.faceX=0; player.faceY=-1; player.iT=0;
+  clearWorld();
+  particles=[]; floaters=[]; floatBubbles=[];
+  document.getElementById("menu").style.display = "none";
+  document.getElementById("over").style.display = "none";
+  document.getElementById("cardOverlay").style.display = "none";
+  document.getElementById("weaponSelect").style.display = "none";
+  document.getElementById("pauseOverlay").style.display = "none"; G.pauseOpen = false;
+  audioInit();
+  beginStage();
+}
+
+document.getElementById("startBtn").onclick = showWeaponSelect;
+document.getElementById("codexBtn").onclick = openCodex;
+document.getElementById("codexClose").onclick = closeCodex;
+document.getElementById("resumeBtn").onclick = closePause;
+document.getElementById("pauseMenuBtn").onclick = pauseToMenu;
+document.getElementById("retryBtn").onclick = ()=>{ if (G.challenge) startBossChallenge(G.challengeBoss); else showWeaponSelect(); };
+document.getElementById("backBtn").onclick = backToCodex;
+
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
